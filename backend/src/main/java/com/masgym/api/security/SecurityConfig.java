@@ -65,9 +65,12 @@ public class SecurityConfig {
                         .requestMatchers("/").permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/errores/**").permitAll()
+                        // App del alumno: solo su propio espacio. El alumno sale del token.
+                        .requestMatchers("/api/alumno/me/**").hasRole("ALUMNO")
                         .requestMatchers("/api/usuarios/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/pagos/generar-mes").hasAnyRole("ADMIN", "DUENO")
-                        .anyRequest().authenticated()
+                        // Todo lo demas es del panel: solo personal (un alumno recibe 403).
+                        .anyRequest().hasAnyRole("ADMIN", "DUENO", "PROFESOR")
                 )
                 .exceptionHandling(handling -> handling
                         .authenticationEntryPoint((request, response, ex) -> {

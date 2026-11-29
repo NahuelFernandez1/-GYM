@@ -2,6 +2,7 @@ package com.masgym.api.controller;
 
 import com.masgym.api.model.Alumno;
 import com.masgym.api.service.AlumnoService;
+import com.masgym.api.service.AccesoAlumnoService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -13,6 +14,7 @@ import java.util.List;
 public class AlumnoController {
 
     private final AlumnoService alumnoService;
+    private final AccesoAlumnoService accesoAlumnoService;
 
     @GetMapping
     public ResponseEntity<List<Alumno>> obtenerTodos() {
@@ -44,11 +46,27 @@ public class AlumnoController {
     @PutMapping("/{id}")
     public ResponseEntity<Alumno> actualizar(@PathVariable Long id, @RequestBody Alumno alumno) {
         return alumnoService.obtenerPorId(id)
-                .map(a -> {
-                    alumno.setId(id);
-                    return ResponseEntity.ok(alumnoService.guardar(alumno));
-                })
+                .map(existente -> ResponseEntity.ok(alumnoService.actualizarDatos(existente, alumno)))
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    // ---- Acceso a la app del alumno ----
+    // El PIN se devuelve en texto plano SOLO en estas respuestas, para mandarlo por WhatsApp.
+
+    @PostMapping("/{id}/acceso")
+    public ResponseEntity<AccesoAlumnoService.PinGenerado> darAcceso(@PathVariable Long id) {
+        return ResponseEntity.ok(accesoAlumnoService.darAcceso(id));
+    }
+
+    @PostMapping("/{id}/reset-pin")
+    public ResponseEntity<AccesoAlumnoService.PinGenerado> resetearPin(@PathVariable Long id) {
+        return ResponseEntity.ok(accesoAlumnoService.resetearPin(id));
+    }
+
+    @PostMapping("/{id}/acceso/quitar")
+    public ResponseEntity<Void> quitarAcceso(@PathVariable Long id) {
+        accesoAlumnoService.quitarAcceso(id);
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/{id}")

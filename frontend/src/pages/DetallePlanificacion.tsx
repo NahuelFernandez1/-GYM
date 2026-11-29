@@ -79,6 +79,9 @@ const botonIcono = (color: string, fondo: string, borde: string) => ({
 // Lo nuevo (días, ejercicios) usa ids negativos hasta que se guarda el plan.
 let ultimoIdTemporal = 0;
 const idTemporal = () => --ultimoIdTemporal;
+// Al guardar, lo que ya estaba en la base viaja con su id (se actualiza en el lugar y no
+// se pierden los registros del alumno); lo nuevo viaja sin id.
+const idGuardado = (id?: number) => (id && id > 0 ? id : null);
 
 const filaVacia = (): FilaSemana => ({ series: '', reps: '', rir: '', notasPeso: '' });
 
@@ -212,14 +215,17 @@ const DetallePlanificacion: React.FC = () => {
     if (!id || !plan) return;
     const contenido: ContenidoPlan = {
       ejerciciosFijos: fijos.map(f => ({
+        id: idGuardado(f.id),
         tipoBloque: f.tipoBloque,
         ejercicioId: f.ejercicio?.id as number,
         seriesReps: f.seriesReps || null,
       })),
       dias: dias.map(d => ({
+        id: idGuardado(d.id),
         diaSemana: d.diaSemana,
         notas: d.notas || null,
         ejercicios: (ejerciciosPorDia[d.id as number] || []).map(ep => ({
+          id: idGuardado(ep.id),
           ejercicioId: ep.ejercicio?.id as number,
           circuito: ep.circuito || null,
           prescripciones: (ep.prescripciones || []).map(p => ({

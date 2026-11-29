@@ -10,6 +10,7 @@ public interface AlumnoService {
     List<Alumno> obtenerPorEstado(String estado);
     List<Alumno> obtenerPorProfesor(Long usuarioId);
     Alumno guardar(Alumno alumno);
+    Alumno actualizarDatos(Alumno existente, Alumno cambios);
     void eliminar(Long id);
     long contarActivos();
 }

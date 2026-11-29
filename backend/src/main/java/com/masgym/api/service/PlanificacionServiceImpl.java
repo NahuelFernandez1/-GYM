@@ -21,6 +21,7 @@ public class PlanificacionServiceImpl implements PlanificacionService {
     private final DiaPlanRepository diaPlanRepository;
     private final EjercicioPlanificadoRepository ejercicioPlanificadoRepository;
     private final PrescripcionSemanalRepository prescripcionSemanalRepository;
+    private final RegistroEjercicioRepository registroEjercicioRepository;
 
     @Override
     public List<Planificacion> obtenerTodas() {
@@ -101,6 +102,7 @@ public class PlanificacionServiceImpl implements PlanificacionService {
             plan.setCantidadSemanas(nueva);
             planificacionRepository.save(plan);
         } else {
+            registroEjercicioRepository.borrarSemanasMayoresA(planId, nueva);
             prescripcionSemanalRepository.borrarSemanasMayoresA(planId, nueva);
             Planificacion recargado = buscar(planId);
             recargado.setCantidadSemanas(nueva);

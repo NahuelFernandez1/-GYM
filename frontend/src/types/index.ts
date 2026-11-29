@@ -29,6 +29,8 @@ export interface Alumno {
   estado: EstadoAlumno;
   fechaIngreso?: string;
   fechaVencimientoCuota?: string;
+  accesoActivo?: boolean;
+  ultimoIngresoApp?: string | null;
 }
 
 export type MetodoPago = 'EFECTIVO' | 'TRANSFERENCIA';
@@ -115,11 +117,13 @@ export interface EjercicioFijoPlan {
 
 // Lo que manda "Guardar" en el detalle del plan: reemplaza todo el contenido.
 export interface ContenidoPlan {
-  ejerciciosFijos: { tipoBloque: TipoBloqueFijo; ejercicioId: number; seriesReps: string | null }[];
+  ejerciciosFijos: { id: number | null; tipoBloque: TipoBloqueFijo; ejercicioId: number; seriesReps: string | null }[];
   dias: {
+    id: number | null;
     diaSemana: string;
     notas: string | null;
     ejercicios: {
+      id: number | null;
       ejercicioId: number;
       circuito: string | null;
       prescripciones: PrescripcionSemanal[];
