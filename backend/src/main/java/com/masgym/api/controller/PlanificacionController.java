@@ -111,6 +111,8 @@ public class PlanificacionController {
             plan.setEnviadoAt(java.time.LocalDateTime.now());
             planificacionRepository.save(plan);
             return ResponseEntity.ok("Mail enviado correctamente");
+        } catch (EmailService.MailDeshabilitadoException e) {
+            return ResponseEntity.status(503).body(e.getMessage());
         } catch (Exception e) {
             return ResponseEntity.status(500).body("No se pudo enviar el mail. Intentá de nuevo en unos minutos.");
         }

@@ -34,6 +34,10 @@ public class ErrorAlertService {
     @Value("${app.alert.email:}")
     private String emailAlerta;
 
+    // Igual que en EmailService: fuera de produccion no se manda nada.
+    @Value("${app.mail.habilitado:false}")
+    private boolean mailHabilitado;
+
     public void notificarErrorBackend(String path, Throwable ex) {
         String firma = "backend:" + path + ":" + ex.getClass().getSimpleName();
         String detalle = resumirStackTrace(ex);
@@ -53,6 +57,10 @@ public class ErrorAlertService {
     }
 
     private void enviar(String asunto, String firma, String cuerpo) {
+        if (!mailHabilitado) {
+            log.warn("Envio de mails desactivado en este entorno, no se notifica: {}", asunto);
+            return;
+        }
         if (emailAlerta == null || emailAlerta.isBlank()) {
             log.warn("ALERT_EMAIL no configurado, no se puede notificar error: {}", asunto);
             return;

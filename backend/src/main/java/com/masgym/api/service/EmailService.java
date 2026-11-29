@@ -3,6 +3,7 @@ package com.masgym.api.service;
 import com.masgym.api.model.*;
 import com.masgym.api.util.Fechas;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
@@ -15,7 +16,25 @@ public class EmailService {
     private final JavaMailSender mailSender;
     private final PdfService pdfService;
 
+    // Solo produccion lo pone en true (docker-compose). En cualquier otro lado no sale
+    // ningun mail, aunque haya una contrasena de Gmail cargada: la base local es una
+    // copia de produccion con los mails reales de los alumnos.
+    @Value("${app.mail.habilitado:false}")
+    private boolean mailHabilitado;
+
+    /** Se lanza cuando el envio de mails esta apagado en este entorno. */
+    public static class MailDeshabilitadoException extends RuntimeException {
+        public MailDeshabilitadoException() {
+            super("El envío de mails está desactivado en este entorno.");
+        }
+    }
+
+    public boolean isMailHabilitado() {
+        return mailHabilitado;
+    }
+
     public void enviarPlanificacion(Planificacion planificacion) throws Exception {
+        if (!mailHabilitado) throw new MailDeshabilitadoException();
         String html = generarHtml(planificacion);
         byte[] pdf = pdfService.generarPdf(planificacion);
 
