@@ -25,6 +25,7 @@ import {
   PrescripcionSemanal, PatronMovimiento, EjercicioFijoPlan, ContenidoPlan
 } from '../types';
 import { formatearFecha } from '../utils/fechas';
+import { TEXTO_ESCRIBI } from '../utils/buscar';
 import { confirmarSalida, registrarCambiosSinGuardar } from '../utils/salidaSinGuardar';
 import { confirmar } from '../components/DialogosGlobales';
 
@@ -293,6 +294,26 @@ const DetallePlanificacion: React.FC = () => {
     setEjerciciosPorDia(prev => ({ ...prev, [nuevo.id as number]: [] }));
     setDiaActual(dias.length);
     marcarCambio();
+  };
+
+  // Copia el día elegido (con todos sus ejercicios y semanas) como un día nuevo al
+  // final. Queda en borrador como el resto, hasta tocar "Guardar".
+  const copiarDia = () => {
+    if (!dia?.id) return;
+    const usados = new Set(dias.map(d => d.diaSemana));
+    const nombre = DIAS.find(d => !usados.has(d)) || `Día ${dias.length + 1}`;
+    const nuevo: DiaPlan = { id: idTemporal(), diaSemana: nombre, notas: dia.notas };
+    const copias: EjercicioPlanificado[] = (ejerciciosPorDia[dia.id] || []).map(ep => ({
+      ...ep,
+      id: idTemporal(),
+      diaPlan: { id: nuevo.id as number },
+      prescripciones: (ep.prescripciones || []).map(p => ({ ...p, id: undefined })),
+    }));
+    setDias(prev => [...prev, nuevo]);
+    setEjerciciosPorDia(prev => ({ ...prev, [nuevo.id as number]: copias }));
+    setDiaActual(dias.length);
+    marcarCambio();
+    avisar(`${dia.diaSemana} copiado como ${nombre}. Tocá "Guardar" para guardarlo.`, 'success');
   };
 
   const eliminarDia = async () => {
@@ -588,6 +609,18 @@ const DetallePlanificacion: React.FC = () => {
           >
             Agregar día
           </Button>
+          {dia && (
+            <Tooltip title={`Crea un día nuevo igual a ${dia.diaSemana}, con todos sus ejercicios`}>
+              <Button
+                size="small"
+                startIcon={<ContentCopyIcon sx={{ fontSize: '16px !important' }} />}
+                onClick={copiarDia}
+                sx={{ fontWeight: 700, color: '#0284c7', whiteSpace: 'nowrap', flexShrink: 0 }}
+              >
+                Copiar {dia.diaSemana}
+              </Button>
+            </Tooltip>
+          )}
         </Box>
 
         {!dia && (
@@ -734,9 +767,12 @@ const DetallePlanificacion: React.FC = () => {
                   isOptionEqualToValue={(a, b) => a.id === b.id && a.nombre === b.nombre}
                   getOptionLabel={(e) => e.nombre}
                   getOptionKey={(e) => e.crear ? `crear-${e.nombre}` : String(e.id)}
+                  noOptionsText={TEXTO_ESCRIBI}
                   filterOptions={(options, estado) => {
-                    const lista = filtroBase(options, { ...estado, inputValue: sinTildes(estado.inputValue) });
+                    // Solo búsqueda: sin texto no muestra el catálogo entero.
                     const q = estado.inputValue.trim();
+                    if (!q) return [];
+                    const lista = filtroBase(options, { ...estado, inputValue: sinTildes(q) });
                     if (q && !options.some(o => sinTildes(o.nombre) === sinTildes(q))) {
                       lista.push({ nombre: q, patronMovimiento: 'EMPUJE', crear: true });
                     }
