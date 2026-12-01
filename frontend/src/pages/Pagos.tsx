@@ -16,11 +16,17 @@ import AccountBalanceWalletIcon from '@mui/icons-material/AccountBalanceWallet';
 import CreditCardIcon from '@mui/icons-material/CreditCard';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
 import EventRepeatIcon from '@mui/icons-material/EventRepeat';
+import Autocomplete from '@mui/material/Autocomplete';
 import { pagoService, alumnoService } from '../services/api';
 import { Pago, Alumno, EstadoPago, MetodoPago, ResumenPagos } from '../types';
+
 import { useAuth } from '../context/AuthContext';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { formatearFecha } from '../utils/fechas';
+import { filtroDeBusqueda, TEXTO_ESCRIBI } from '../utils/buscar';
+
+// Buscador de alumno: no muestra nada hasta escribir; busca por nombre, apellido o DNI.
+const filtrarAlumnos = filtroDeBusqueda<Alumno>(a => `${a.nombre} ${a.apellido} ${a.dni || ''}`);
 
 const estadoStyles: Record<EstadoPago, { bg: string; text: string; border: string; label: string }> = {
   PAGADO: { bg: '#dcfce7', text: '#15803d', border: '#bbf7d0', label: 'Pagado' },
@@ -132,6 +138,7 @@ const KpiRevenueCard: React.FC<KpiRevenueCardProps> = ({ titulo, valor, icono, c
 const Pagos: React.FC = () => {
   const [pagos, setPagos] = useState<Pago[]>([]);
   const [alumnos, setAlumnos] = useState<Alumno[]>([]);
+  const [busquedaAlumno, setBusquedaAlumno] = useState('');
   const [resumen, setResumen] = useState<ResumenPagos>({ recaudadoHoy: 0, recaudadoMes: 0 });
   const [dialogOpen, setDialogOpen] = useState(false);
   const [pagoActual, setPagoActual] = useState<Pago>(pagoInicial);
@@ -553,21 +560,27 @@ const Pagos: React.FC = () => {
 
         <DialogContent sx={{ pt: 3 }}>
           <Stack spacing={2.5}>
-            <TextField
-              fullWidth
-              select
-              label="Alumno"
-              size="small"
-              value={pagoActual.alumno?.id || ''}
-              onChange={(e) => {
-                const alumno = alumnos.find(a => a.id === Number(e.target.value)) || null;
-                setPagoActual({ ...pagoActual, alumno });
-              }}
-            >
-              {alumnos.map(a => (
-                <MenuItem key={a.id} value={a.id}>{a.nombre} {a.apellido} (DNI: {a.dni || '—'})</MenuItem>
-              ))}
-            </TextField>
+            <Autocomplete
+              options={alumnos}
+              filterOptions={filtrarAlumnos}
+              getOptionLabel={(a) => `${a.nombre} ${a.apellido}`}
+              isOptionEqualToValue={(a, b) => a.id === b.id}
+              value={alumnos.find(a => a.id === pagoActual.alumno?.id) || pagoActual.alumno || null}
+              onChange={(_, alumno) => setPagoActual({ ...pagoActual, alumno })}
+              noOptionsText={busquedaAlumno.trim() ? 'No hay alumnos con ese nombre o DNI' : TEXTO_ESCRIBI}
+              onInputChange={(_, texto) => setBusquedaAlumno(texto)}
+              renderOption={(props, a) => (
+                <li {...props} key={a.id}>
+                  {a.nombre} {a.apellido}
+                  <Typography component="span" sx={{ ml: 1, color: 'text.secondary', fontSize: 13 }}>
+                    DNI {a.dni || '—'}
+                  </Typography>
+                </li>
+              )}
+              renderInput={(params) => (
+                <TextField {...params} size="small" label="Alumno" placeholder="Buscar por nombre o DNI..." />
+              )}
+            />
 
             <TextField
               fullWidth

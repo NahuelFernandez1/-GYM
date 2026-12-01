@@ -9,6 +9,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import EditIcon from '@mui/icons-material/Edit';
 import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
 import Autocomplete from '@mui/material/Autocomplete';
+import { filtroDeBusqueda, TEXTO_ESCRIBI } from '../utils/buscar';
 import { Ejercicio, EjercicioFijoPlan, PatronMovimiento, TipoBloqueFijo } from '../types';
 
 interface BloqueFijoProps {
@@ -27,6 +28,9 @@ interface FilaDraft {
   seriesReps?: string;
   orden?: number;
 }
+
+// Buscador de ejercicios: no muestra nada hasta escribir, sin importar tildes.
+const filtrarEjercicios = filtroDeBusqueda<Ejercicio>(e => e.nombre || '');
 
 // Los items nuevos llevan un id negativo hasta que se guarda el plan.
 let ultimoIdTemporal = 0;
@@ -131,6 +135,8 @@ const BloqueFijo: React.FC<BloqueFijoProps> = ({
                       size="small"
                       options={opciones}
                       getOptionLabel={(e) => e.nombre || ''}
+                      filterOptions={filtrarEjercicios}
+                      noOptionsText={TEXTO_ESCRIBI}
                       value={catalogoEjercicios.find(e => e.id === filaEdicion.ejercicioId) || null}
                       onChange={(_, newValue) => setFilaEdicion(prev => ({ ...prev, ejercicioId: newValue?.id }))}
                       renderInput={(params) => <TextField {...params} variant="standard" size="small" />}
@@ -186,11 +192,8 @@ const BloqueFijo: React.FC<BloqueFijoProps> = ({
                   size="small"
                   options={opciones}
                   getOptionLabel={(e) => e.nombre || ''}
-                  filterOptions={(options, { inputValue }) => {
-                    if (inputValue.length < 2) return options.slice(0, 20);
-                    const input = inputValue.toLowerCase();
-                    return options.filter(o => o.nombre.toLowerCase().includes(input));
-                  }}
+                  filterOptions={filtrarEjercicios}
+                  noOptionsText={TEXTO_ESCRIBI}
                   onChange={(_, newValue) => setNuevaFila(prev => ({ ...prev, ejercicioId: newValue?.id }))}
                   renderInput={(params) => (
                     <TextField {...params} placeholder="Buscar ejercicio..." variant="standard" size="small" />
