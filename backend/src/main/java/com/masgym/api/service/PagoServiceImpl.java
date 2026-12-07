@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.ZoneId;
 import java.time.format.TextStyle;
 import java.util.Locale;
 import java.util.List;
@@ -116,24 +117,28 @@ public class PagoServiceImpl implements PagoService {
         return pagoRepository.countByEstado(estado);
     }
 
+    // El VPS corre en UTC: "hoy" se toma en hora argentina.
+    private static final ZoneId ZONA = ZoneId.of("America/Argentina/Buenos_Aires");
+
+    @Override
+    public long contarPendientesAlDia() {
+        return pagoRepository.countByEstadoAndFechaVencimientoGreaterThanEqual("PENDIENTE", LocalDate.now(ZONA));
+    }
+
+    @Override
+    public long contarVencidos() {
+        return pagoRepository.countByEstadoAndFechaVencimientoBefore("PENDIENTE", LocalDate.now(ZONA));
+    }
+
     @Override
     @Transactional
     public int generarPagosDelMes() {
         YearMonth mesActual = YearMonth.now();
-        LocalDate inicioMes = mesActual.atDay(1);
-        LocalDate finMes = mesActual.atEndOfMonth();
         LocalDate vencimiento = mesActual.atDay(Math.min(10, mesActual.lengthOfMonth()));
 
-        List<Alumno> alumnosActivos = alumnoRepository.findByEstado("ACTIVO");
         int generados = 0;
 
-        for (Alumno alumno : alumnosActivos) {
-            boolean yaExiste = pagoRepository.existsByAlumnoIdAndFechaVencimientoBetween(
-                    alumno.getId(), inicioMes, finMes);
-            if (yaExiste) {
-                continue;
-            }
-
+        for (Alumno alumno : alumnosSinPagoEnElMes(mesActual)) {
             Pago pago = new Pago();
             pago.setAlumno(alumno);
             pago.setMonto(BigDecimal.ZERO);
@@ -145,6 +150,20 @@ public class PagoServiceImpl implements PagoService {
         }
 
         return generados;
+    }
+
+    @Override
+    public int contarPagosAGenerar() {
+        return alumnosSinPagoEnElMes(YearMonth.now()).size();
+    }
+
+    // Alumnos ACTIVO que todavia no tienen ningun pago con vencimiento en ese mes.
+    private List<Alumno> alumnosSinPagoEnElMes(YearMonth mes) {
+        LocalDate inicioMes = mes.atDay(1);
+        LocalDate finMes = mes.atEndOfMonth();
+        return alumnoRepository.findByEstado("ACTIVO").stream()
+                .filter(a -> !pagoRepository.existsByAlumnoIdAndFechaVencimientoBetween(a.getId(), inicioMes, finMes))
+                .toList();
     }
 
     // Corre a la 01:00 del dia 1 de cada mes. El endpoint POST /api/pagos/generar-mes

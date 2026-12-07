@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Box, Typography, Button, Table, TableBody, TableCell,
   TableContainer, TableHead, TableRow, Paper, IconButton,
@@ -58,7 +59,12 @@ const alumnoInicial: AlumnoDraft = {
 const Alumnos: React.FC = () => {
   const [alumnos, setAlumnos] = useState<Alumno[]>([]);
   const [filtro, setFiltro] = useState('');
-  const [filtroEstado, setFiltroEstado] = useState<string>('TODOS');
+  // El dashboard abre esta pantalla ya filtrada (?estado=ACTIVO).
+  const [searchParams] = useSearchParams();
+  const estadoInicial = searchParams.get('estado') || '';
+  const [filtroEstado, setFiltroEstado] = useState<string>(
+    ['ACTIVO', 'INACTIVO', 'SUSPENDIDO'].includes(estadoInicial) ? estadoInicial : 'TODOS'
+  );
   const [dialogOpen, setDialogOpen] = useState(false);
   const [alumnoActual, setAlumnoActual] = useState<AlumnoDraft>(alumnoInicial);
   const [editando, setEditando] = useState(false);
@@ -250,7 +256,7 @@ const Alumnos: React.FC = () => {
             sx={{ maxWidth: { md: 450 } }}
           />
 
-          <Stack direction="row" spacing={1} sx={{ overflow: 'auto', maxWidth: '100%' }}>
+          <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1, maxWidth: '100%' }}>
             {['TODOS', 'ACTIVO', 'INACTIVO', 'SUSPENDIDO'].map((st) => (
               <Chip
                 key={st}
@@ -274,16 +280,16 @@ const Alumnos: React.FC = () => {
       </Paper>
 
       {/* 3. Table Container */}
-      <TableContainer component={Paper} elevation={1} sx={{ borderRadius: 3.5, overflow: 'hidden', mb: 4 }}>
-        <Table>
+      <TableContainer component={Paper} elevation={1} sx={{ borderRadius: 3.5, overflowX: 'auto', mb: 4 }}>
+        <Table sx={{ minWidth: 720 }}>
           <TableHead sx={{ bgcolor: '#f8fafc' }}>
             <TableRow>
-              <TableCell sx={{ color: '#475569', fontWeight: 700, px: 3, py: 2 }}>Alumno</TableCell>
-              <TableCell sx={{ color: '#475569', fontWeight: 700, px: 3, py: 2 }}>DNI</TableCell>
-              <TableCell sx={{ color: '#475569', fontWeight: 700, px: 3, py: 2 }}>Contacto</TableCell>
-              <TableCell sx={{ color: '#475569', fontWeight: 700, px: 3, py: 2 }}>Estado</TableCell>
-              <TableCell sx={{ color: '#475569', fontWeight: 700, px: 3, py: 2 }}>Vencimiento</TableCell>
-              <TableCell sx={{ color: '#475569', fontWeight: 700, px: 3, py: 2, textAlign: 'right' }}>Acciones</TableCell>
+              <TableCell sx={{ color: '#475569', fontWeight: 700, px: { xs: 1.5, lg: 3 }, py: 2 }}>Alumno</TableCell>
+              <TableCell sx={{ color: '#475569', fontWeight: 700, px: { xs: 1.5, lg: 3 }, py: 2 }}>DNI</TableCell>
+              <TableCell sx={{ color: '#475569', fontWeight: 700, px: { xs: 1.5, lg: 3 }, py: 2 }}>Contacto</TableCell>
+              <TableCell sx={{ color: '#475569', fontWeight: 700, px: { xs: 1.5, lg: 3 }, py: 2 }}>Estado</TableCell>
+              <TableCell sx={{ color: '#475569', fontWeight: 700, px: { xs: 1.5, lg: 3 }, py: 2 }}>Vencimiento</TableCell>
+              <TableCell sx={{ color: '#475569', fontWeight: 700, px: { xs: 1.5, lg: 3 }, py: 2, textAlign: 'right', whiteSpace: 'nowrap', position: 'sticky', right: 0, bgcolor: '#f8fafc', zIndex: 1 }}>Acciones</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -301,7 +307,7 @@ const Alumnos: React.FC = () => {
                     '&:hover': { bgcolor: '#f8fafc' }
                   }}
                 >
-                  <TableCell sx={{ px: 3, py: 2 }}>
+                  <TableCell sx={{ px: { xs: 1.5, lg: 3 }, py: 2 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                       <Avatar sx={{ bgcolor: getAvatarColor(fullName), width: 38, height: 38, fontSize: '0.875rem', fontWeight: 700 }}>
                         {initials}
@@ -319,11 +325,11 @@ const Alumnos: React.FC = () => {
                     </Box>
                   </TableCell>
 
-                  <TableCell sx={{ fontWeight: 600, color: '#334155', px: 3, py: 2 }}>
+                  <TableCell sx={{ fontWeight: 600, color: '#334155', px: { xs: 1.5, lg: 3 }, py: 2 }}>
                     {alumno.dni || '—'}
                   </TableCell>
 
-                  <TableCell sx={{ px: 3, py: 2 }}>
+                  <TableCell sx={{ px: { xs: 1.5, lg: 3 }, py: 2 }}>
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.3 }}>
                       {alumno.telefono && (
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8, color: '#475569' }}>
@@ -343,7 +349,7 @@ const Alumnos: React.FC = () => {
                     </Box>
                   </TableCell>
 
-                  <TableCell sx={{ px: 3, py: 2 }}>
+                  <TableCell sx={{ px: { xs: 1.5, lg: 3 }, py: 2 }}>
                     <Chip
                       label={st.label}
                       size="small"
@@ -356,7 +362,7 @@ const Alumnos: React.FC = () => {
                     />
                   </TableCell>
 
-                  <TableCell sx={{ px: 3, py: 2 }}>
+                  <TableCell sx={{ px: { xs: 1.5, lg: 3 }, py: 2 }}>
                     {alumno.fechaVencimientoCuota ? (
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
                         <EventIcon sx={{ fontSize: 16, color: '#64748b' }} />
@@ -369,7 +375,7 @@ const Alumnos: React.FC = () => {
                     )}
                   </TableCell>
 
-                  <TableCell sx={{ textAlign: 'right', px: 3, py: 2 }}>
+                  <TableCell sx={{ textAlign: 'right', px: { xs: 1.5, lg: 3 }, py: 2, whiteSpace: 'nowrap', position: 'sticky', right: 0, bgcolor: '#ffffff' }}>
                     <Tooltip title="Editar Alumno">
                       <IconButton
                         size="small"

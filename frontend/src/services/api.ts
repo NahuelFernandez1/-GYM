@@ -78,6 +78,7 @@ export const pagoService = {
   delete: (id: number | string) => api.delete(`/pagos/${id}`),
   getResumen: () => api.get<ResumenPagos>('/pagos/resumen'),
   generarMes: () => api.post<{ generados: number }>('/pagos/generar-mes'),
+  generarMesPreview: () => api.get<{ cantidad: number }>('/pagos/generar-mes/preview'),
 };
 
 export const ejercicioService = {

@@ -13,6 +13,9 @@ public interface PagoRepository extends JpaRepository<Pago, Long> {
     List<Pago> findByEstado(String estado);
     List<Pago> findByFechaVencimientoBefore(LocalDate fecha); //trae los pagos cuya fecha de vencimiento es anteior a una fecha dada
     long countByEstado(String estado);
+    // Para el dashboard: VENCIDO no se guarda, se calcula (PENDIENTE con vencimiento pasado).
+    long countByEstadoAndFechaVencimientoBefore(String estado, LocalDate fecha);
+    long countByEstadoAndFechaVencimientoGreaterThanEqual(String estado, LocalDate fecha);
     long countByAlumnoId(Long alumnoId);
     // Cuota pendiente mas vieja del alumno (para avisar antes de cargar un pago duplicado).
     Optional<Pago> findFirstByAlumnoIdAndEstadoOrderByFechaVencimientoAsc(Long alumnoId, String estado);

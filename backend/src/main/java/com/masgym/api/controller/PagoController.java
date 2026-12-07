@@ -77,6 +77,14 @@ public class PagoController {
         return ResponseEntity.ok(body);
     }
 
+    // Vista previa para el boton "Generar pagos del mes": cuantas cuotas se crearian.
+    @GetMapping("/generar-mes/preview")
+    public ResponseEntity<Map<String, Object>> previewGenerarPagosDelMes() {
+        Map<String, Object> body = new java.util.HashMap<>();
+        body.put("cantidad", pagoService.contarPagosAGenerar());
+        return ResponseEntity.ok(body);
+    }
+
     @GetMapping("/resumen")
     public ResponseEntity<Map<String, Object>> obtenerResumen(Authentication authentication) {
         Map<String, Object> resumen = new java.util.HashMap<>();

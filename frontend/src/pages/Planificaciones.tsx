@@ -228,7 +228,7 @@ const Planificaciones: React.FC = () => {
             sx={{ maxWidth: { md: 450 } }}
           />
 
-          <Stack direction="row" spacing={1} sx={{ overflow: 'auto', maxWidth: '100%' }}>
+          <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1, maxWidth: '100%' }}>
             {['TODOS', 'BORRADOR', 'ENVIADA', 'ARCHIVADA'].map((st) => (
               <Chip
                 key={st}
@@ -252,16 +252,16 @@ const Planificaciones: React.FC = () => {
       </Paper>
 
       {/* 3. Table Container */}
-      <TableContainer component={Paper} elevation={1} sx={{ borderRadius: 3.5, overflow: 'hidden', mb: 4 }}>
-        <Table>
+      <TableContainer component={Paper} elevation={1} sx={{ borderRadius: 3.5, overflowX: 'auto', mb: 4 }}>
+        <Table sx={{ minWidth: 760 }}>
           <TableHead sx={{ bgcolor: '#f8fafc' }}>
             <TableRow>
-              <TableCell sx={{ color: '#475569', fontWeight: 700, px: 3, py: 2 }}>Plan / Rutina</TableCell>
-              <TableCell sx={{ color: '#475569', fontWeight: 700, px: 3, py: 2 }}>Alumno</TableCell>
-              <TableCell sx={{ color: '#475569', fontWeight: 700, px: 3, py: 2 }}>Vigencia</TableCell>
-              <TableCell sx={{ color: '#475569', fontWeight: 700, px: 3, py: 2 }}>Estado</TableCell>
-              <TableCell sx={{ color: '#475569', fontWeight: 700, px: 3, py: 2 }}>Mail</TableCell>
-              <TableCell sx={{ color: '#475569', fontWeight: 700, px: 3, py: 2, textAlign: 'right' }}>Acciones</TableCell>
+              <TableCell sx={{ color: '#475569', fontWeight: 700, px: { xs: 1.5, lg: 3 }, py: 2 }}>Plan / Rutina</TableCell>
+              <TableCell sx={{ color: '#475569', fontWeight: 700, px: { xs: 1.5, lg: 3 }, py: 2 }}>Alumno</TableCell>
+              <TableCell sx={{ color: '#475569', fontWeight: 700, px: { xs: 1.5, lg: 3 }, py: 2 }}>Vigencia</TableCell>
+              <TableCell sx={{ color: '#475569', fontWeight: 700, px: { xs: 1.5, lg: 3 }, py: 2 }}>Estado</TableCell>
+              <TableCell sx={{ color: '#475569', fontWeight: 700, px: { xs: 1.5, lg: 3 }, py: 2 }}>Mail</TableCell>
+              <TableCell sx={{ color: '#475569', fontWeight: 700, px: { xs: 1.5, lg: 3 }, py: 2, textAlign: 'right', whiteSpace: 'nowrap', position: 'sticky', right: 0, bgcolor: '#f8fafc', zIndex: 1 }}>Acciones</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -277,7 +277,7 @@ const Planificaciones: React.FC = () => {
                     '&:hover': { bgcolor: '#f8fafc' }
                   }}
                 >
-                  <TableCell sx={{ px: 3, py: 2 }}>
+                  <TableCell sx={{ px: { xs: 1.5, lg: 3 }, py: 2 }}>
                     <Box
                       onClick={() => navigate(`/planificaciones/${plan.id}`)}
                       sx={{
@@ -297,15 +297,15 @@ const Planificaciones: React.FC = () => {
                     </Box>
                   </TableCell>
 
-                  <TableCell sx={{ color: '#334155', fontWeight: 600, px: 3, py: 2 }}>
+                  <TableCell sx={{ color: '#334155', fontWeight: 600, px: { xs: 1.5, lg: 3 }, py: 2 }}>
                     {plan.alumno ? `${plan.alumno.nombre} ${plan.alumno.apellido}` : '—'}
                   </TableCell>
 
-                  <TableCell sx={{ color: '#475569', fontWeight: 500, px: 3, py: 2 }}>
+                  <TableCell sx={{ color: '#475569', fontWeight: 500, px: { xs: 1.5, lg: 3 }, py: 2 }}>
                     {formatearFecha(plan.fechaInicio)} {plan.fechaFin ? `al ${formatearFecha(plan.fechaFin)}` : ''}
                   </TableCell>
 
-                  <TableCell sx={{ px: 3, py: 2 }}>
+                  <TableCell sx={{ px: { xs: 1.5, lg: 3 }, py: 2 }}>
                     <Chip
                       label={st.label}
                       size="small"
@@ -318,7 +318,7 @@ const Planificaciones: React.FC = () => {
                     />
                   </TableCell>
 
-                  <TableCell sx={{ px: 3, py: 2 }}>
+                  <TableCell sx={{ px: { xs: 1.5, lg: 3 }, py: 2 }}>
                     {plan.enviadoAt ? (
                       <Chip
                         icon={<CheckCircleIcon sx={{ fontSize: '14px !important', color: '#16a34a !important' }} />}
@@ -331,7 +331,7 @@ const Planificaciones: React.FC = () => {
                     )}
                   </TableCell>
 
-                  <TableCell sx={{ textAlign: 'right', px: 3, py: 2 }}>
+                  <TableCell sx={{ textAlign: 'right', px: { xs: 1.5, lg: 3 }, py: 2, whiteSpace: 'nowrap', position: 'sticky', right: 0, bgcolor: '#ffffff' }}>
                     <Tooltip title="Editar Datos">
                       <IconButton
                         size="small"
