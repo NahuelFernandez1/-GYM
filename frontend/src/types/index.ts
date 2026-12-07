@@ -136,7 +136,9 @@ export interface DashboardKPIs {
 export interface AlumnoPorVencer {
   alumnoId: number;
   nombreCompleto: string;
-  fechaVencimientoCuota: string;
+  planificacionId: number;
+  nombrePlan: string;
+  fechaFin: string;
   diasRestantes: number;
   vencido: boolean;
 }

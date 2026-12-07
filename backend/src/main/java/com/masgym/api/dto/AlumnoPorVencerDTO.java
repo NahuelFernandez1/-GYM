@@ -10,7 +10,9 @@ import java.time.LocalDate;
 public class AlumnoPorVencerDTO {
     private Long alumnoId;
     private String nombreCompleto;
-    private LocalDate fechaVencimientoCuota;
+    private Long planificacionId;
+    private String nombrePlan;
+    private LocalDate fechaFin;
     private long diasRestantes;
     private boolean vencido;
 }

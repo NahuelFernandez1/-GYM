@@ -2,6 +2,7 @@
 #
 # Se ejecuta solo con cada push a main (por ejemplo, al hacer merge de un PR)
 # y también a mano desde la pestaña Actions -> "Deploy MASGYM" -> Run workflow.
+# En los PR hacia main solo compila (para saber antes del merge si algo se rompe).
 #
 # Secrets necesarios (Settings -> Secrets and variables -> Actions):
 #   VPS_HOST     IP del VPS
@@ -13,12 +14,9 @@ name: Deploy MASGYM
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
-
-# Nunca dos deploys al mismo tiempo; si llega otro, espera a que termine el actual.
-concurrency:
-  group: deploy-produccion
-  cancel-in-progress: false
 
 jobs:
   # 1) Si algo no compila, no se sube nada.
@@ -64,8 +62,13 @@ jobs:
   # 2) Backup + copia del código + reinicio de contenedores en el VPS.
   desplegar:
     needs: compilar
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment: produccion
+    # Nunca dos deploys al mismo tiempo; si llega otro, espera a que termine el actual.
+    concurrency:
+      group: deploy-produccion
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
 
