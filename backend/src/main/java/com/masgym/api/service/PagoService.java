@@ -11,6 +11,8 @@ public interface PagoService {
     List<Pago> obtenerVencidos();
     List<Pago> obtenerProximosAVencer(int dias);
     Pago guardar(Pago pago);
+    /** Alta manual. Si el alumno ya tiene una cuota PENDIENTE y no se fuerza, lanza CuotaPendienteExistenteException. */
+    Pago crear(Pago pago, boolean forzar);
     void eliminar(Long id);
     long contarPorEstado(String estado);
     int generarPagosDelMes();

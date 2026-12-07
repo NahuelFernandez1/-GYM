@@ -16,6 +16,7 @@ import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import EventBusyIcon from '@mui/icons-material/EventBusy';
 import { dashboardService } from '../services/api';
 import { DashboardKPIs, AlumnoPorVencer } from '../types';
+import { useAuth } from '../context/AuthContext';
 import { formatearFecha } from '../utils/fechas';
 
 interface KpiCardProps {
@@ -115,6 +116,9 @@ const KpiCard: React.FC<KpiCardProps> = ({ titulo, valor, icono, color, gradient
 const Dashboard: React.FC = () => {
   const [kpis, setKpis] = useState<DashboardKPIs | null>(null);
   const [planesPorVencer, setPlanesPorVencer] = useState<AlumnoPorVencer[]>([]);
+  const { usuario } = useAuth();
+  // Solo el primer nombre del usuario logueado ("Tomas", "Francisco"...).
+  const primerNombre = usuario?.nombre?.trim().split(/\s+/)[0] || 'Coach';
   const [dialogPlanesOpen, setDialogPlanesOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
@@ -213,7 +217,7 @@ const Dashboard: React.FC = () => {
               />
             </Stack>
             <Typography variant="h4" sx={{ fontWeight: 800, color: '#ffffff', mb: 0.5 }}>
-              ¡Hola de nuevo, Coach! 👋
+              ¡Hola de nuevo, {primerNombre}! 👋
             </Typography>
             <Typography variant="body1" sx={{ color: '#94a3b8', maxWidth: 600 }}>
               Aquí tenés el estado general de tus alumnos, cuotas cobradas y vencimientos de esta semana.

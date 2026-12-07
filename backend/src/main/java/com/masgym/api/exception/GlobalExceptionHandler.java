@@ -39,6 +39,16 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
     }
 
+    @ExceptionHandler(CuotaPendienteExistenteException.class)
+    public ResponseEntity<Map<String, Object>> handleCuotaPendienteExistente(CuotaPendienteExistenteException ex) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("error", "CUOTA_PENDIENTE_EXISTENTE");
+        body.put("mensaje", ex.getMessage());
+        body.put("pagoId", ex.getPagoId());
+        body.put("fechaVencimiento", ex.getFechaVencimiento());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
+    }
+
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<Map<String, String>> handleBadCredentials(BadCredentialsException ex) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)

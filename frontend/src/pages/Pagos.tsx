@@ -161,6 +161,10 @@ const Pagos: React.FC = () => {
 
   const [pagoAEliminar, setPagoAEliminar] = useState<Pago | null>(null);
 
+  // Aviso de cuota pendiente: al cargar un pago a mano para un alumno que ya tiene
+  // una cuota PENDIENTE, el backend responde 409 y se ofrece cobrar esa en vez de duplicar.
+  const [cuotaPendiente, setCuotaPendiente] = useState<{ pendiente: Pago; mensaje: string } | null>(null);
+
   useEffect(() => {
     cargarPagos();
     cargarResumen();
@@ -193,21 +197,58 @@ const Pagos: React.FC = () => {
     setDialogOpen(true);
   };
 
-  const guardar = () => {
-    const operacion = editando && pagoActual.id
-      ? pagoService.update(pagoActual.id, pagoActual)
-      : pagoService.create(pagoActual);
-    operacion.then(() => {
-      cargarPagos();
-      cargarResumen();
-      setDialogOpen(false);
-    }).catch((err) => {
-      setSnackbar({
-        open: true,
-        mensaje: err.response?.data?.error || 'No se pudo guardar el pago.',
-        tipo: 'error',
-      });
+  const despuesDeGuardar = (mensaje?: string) => {
+    cargarPagos();
+    cargarResumen();
+    setDialogOpen(false);
+    setCuotaPendiente(null);
+    if (mensaje) setSnackbar({ open: true, mensaje, tipo: 'success' });
+  };
+
+  const errorAlGuardar = (err: any) => {
+    setSnackbar({
+      open: true,
+      mensaje: err.response?.data?.error || 'No se pudo guardar el pago.',
+      tipo: 'error',
     });
+  };
+
+  const guardar = (forzar = false) => {
+    if (editando && pagoActual.id) {
+      pagoService.update(pagoActual.id, pagoActual).then(() => despuesDeGuardar()).catch(errorAlGuardar);
+      return;
+    }
+    pagoService.create(pagoActual, forzar)
+      .then(() => despuesDeGuardar())
+      .catch((err) => {
+        const data = err.response?.data;
+        if (err.response?.status === 409 && data?.error === 'CUOTA_PENDIENTE_EXISTENTE') {
+          const pendiente = pagos.find(p => p.id === data.pagoId);
+          if (pendiente) {
+            setCuotaPendiente({ pendiente, mensaje: data.mensaje });
+            return;
+          }
+        }
+        errorAlGuardar(err);
+      });
+  };
+
+  // Cobra la cuota pendiente existente con los datos que se cargaron en el formulario
+  // (monto, método, fecha de pago y notas), en vez de crear un pago nuevo.
+  const cobrarCuotaPendiente = () => {
+    if (!cuotaPendiente?.pendiente.id) return;
+    const { pendiente } = cuotaPendiente;
+    const cobrado: Pago = {
+      ...pendiente,
+      estado: 'PAGADO',
+      monto: pagoActual.monto,
+      fechaPago: pagoActual.fechaPago || hoy,
+      metodoPago: pagoActual.metodoPago || 'EFECTIVO',
+      notas: pagoActual.notas || pendiente.notas,
+    };
+    pagoService.update(pendiente.id!, cobrado)
+      .then(() => despuesDeGuardar(`Se cobró la cuota de ${mesAnioDe(pendiente.fechaVencimiento)}.`))
+      .catch(errorAlGuardar);
   };
 
   const generarPagosDelMes = () => {
@@ -674,9 +715,36 @@ const Pagos: React.FC = () => {
           <Button onClick={() => setDialogOpen(false)} sx={{ color: '#64748b' }}>
             Cancelar
           </Button>
-          <Button variant="contained" color="primary" onClick={guardar} sx={{ fontWeight: 700, px: 3 }}>
+          <Button variant="contained" color="primary" onClick={() => guardar()} sx={{ fontWeight: 700, px: 3 }}>
             {editando ? 'Guardar cambios' : 'Registrar pago'}
           </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={!!cuotaPendiente}
+        onClose={() => setCuotaPendiente(null)}
+        maxWidth="xs"
+        fullWidth
+        slotProps={{ paper: { sx: { borderRadius: 4, p: 1 } } }}
+      >
+        <DialogTitle sx={{ fontWeight: 700 }}>Ya hay una cuota pendiente</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" sx={{ color: '#334155' }}>
+            <strong>
+              {cuotaPendiente?.pendiente.alumno?.nombre} {cuotaPendiente?.pendiente.alumno?.apellido}
+            </strong>{' '}
+            tiene la cuota de <strong>{mesAnioDe(cuotaPendiente?.pendiente.fechaVencimiento)}</strong> sin cobrar
+            (vence el {formatearFecha(cuotaPendiente?.pendiente.fechaVencimiento)}).
+          </Typography>
+          <Typography variant="body2" sx={{ color: '#334155', mt: 1.5 }}>
+            ¿Querés cobrar esa cuota con los datos que cargaste? Así no queda un pago duplicado.
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2, flexWrap: 'wrap', gap: 1 }}>
+          <Button onClick={() => setCuotaPendiente(null)} color="inherit">Cancelar</Button>
+          <Button onClick={() => guardar(true)} color="inherit">Crear otro pago igual</Button>
+          <Button onClick={cobrarCuotaPendiente} variant="contained">Cobrar la pendiente</Button>
         </DialogActions>
       </Dialog>
 
