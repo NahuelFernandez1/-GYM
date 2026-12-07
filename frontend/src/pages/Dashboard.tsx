@@ -452,7 +452,7 @@ const Dashboard: React.FC = () => {
                   >
                     <ListItemText
                       primary={item.nombreCompleto}
-                      secondary={`Vencimiento: ${formatearFecha(item.fechaVencimientoCuota)}`}
+                      secondary={`${item.nombrePlan} · Termina el ${formatearFecha(item.fechaFin)}`}
                       slotProps={{ primary: { sx: { fontWeight: 600 } } }}
                       sx={{ pr: 14 }}
                     />
