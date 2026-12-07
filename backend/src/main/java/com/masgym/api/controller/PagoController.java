@@ -45,9 +45,12 @@ public class PagoController {
         return ResponseEntity.ok(pagoService.obtenerProximosAVencer(dias));
     }
 
+    // forzar=true: crear igual aunque el alumno tenga una cuota pendiente (el front lo pide
+    // solo despues de avisarle al usuario).
     @PostMapping
-    public ResponseEntity<Pago> crear(@RequestBody Pago pago) {
-        return ResponseEntity.ok(pagoService.guardar(pago));
+    public ResponseEntity<Pago> crear(@RequestBody Pago pago,
+                                      @RequestParam(defaultValue = "false") boolean forzar) {
+        return ResponseEntity.ok(pagoService.crear(pago, forzar));
     }
 
     @PutMapping("/{id}")

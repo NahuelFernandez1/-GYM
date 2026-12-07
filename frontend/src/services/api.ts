@@ -72,7 +72,8 @@ export const pagoService = {
   getByAlumno: (alumnoId: number | string) => api.get<Pago[]>(`/pagos/alumno/${alumnoId}`),
   getVencidos: () => api.get<Pago[]>('/pagos/vencidos'),
   getProximosAVencer: (dias: number) => api.get<Pago[]>(`/pagos/proximos-a-vencer?dias=${dias}`),
-  create: (pago: Partial<Pago>) => api.post<Pago>('/pagos', pago),
+  // forzar: crear aunque el alumno ya tenga una cuota pendiente (el backend responde 409 si no).
+  create: (pago: Partial<Pago>, forzar = false) => api.post<Pago>('/pagos', pago, { params: forzar ? { forzar: true } : undefined }),
   update: (id: number | string, pago: Partial<Pago>) => api.put<Pago>(`/pagos/${id}`, pago),
   delete: (id: number | string) => api.delete(`/pagos/${id}`),
   getResumen: () => api.get<ResumenPagos>('/pagos/resumen'),
