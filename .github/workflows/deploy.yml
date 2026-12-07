@@ -53,8 +53,12 @@ jobs:
           # CRA trata los warnings como errores si CI=true; acá solo queremos
           # frenar ante errores reales de compilación o de tipos.
           CI: "false"
+          # Igual que en frontend/Dockerfile.
+          REACT_APP_API_URL: /api
+        # npm install (no npm ci) porque package-lock.json está desfasado de
+        # package.json; es lo mismo que hace el Dockerfile de producción.
         run: |
-          npm ci
+          npm install --no-audit --no-fund
           npm run build
 
   # 2) Backup + copia del código + reinicio de contenedores en el VPS.
