@@ -17,6 +17,7 @@ import CreditCardIcon from '@mui/icons-material/CreditCard';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
 import EventRepeatIcon from '@mui/icons-material/EventRepeat';
 import Autocomplete from '@mui/material/Autocomplete';
+import { useSearchParams } from 'react-router-dom';
 import { pagoService, alumnoService } from '../services/api';
 import { Pago, Alumno, EstadoPago, MetodoPago, ResumenPagos } from '../types';
 
@@ -41,6 +42,9 @@ const metodoStyles: Record<MetodoPago, { label: string; icon: React.ReactElement
 
 const hoy = new Date().toISOString().split('T')[0];
 const en30dias = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+
+// "diciembre 2026", para los textos de la generación mensual.
+const mesActualTexto = new Date().toLocaleDateString('es-AR', { month: 'long', year: 'numeric' }).replace(' de ', ' ');
 
 const pagoInicial: Pago = {
   alumno: null,
@@ -147,9 +151,17 @@ const Pagos: React.FC = () => {
   // Filtros
   const [filtroAlumno, setFiltroAlumno] = useState('');
   const [filtroMes, setFiltroMes] = useState('');
-  const [filtroEstado, setFiltroEstado] = useState<string>('');
+  // El dashboard abre esta pantalla ya filtrada (?estado=PENDIENTE o ?estado=VENCIDO).
+  const [searchParams] = useSearchParams();
+  const estadoInicial = searchParams.get('estado') || '';
+  const [filtroEstado, setFiltroEstado] = useState<string>(
+    ['PAGADO', 'PENDIENTE', 'VENCIDO'].includes(estadoInicial) ? estadoInicial : ''
+  );
 
   const [generando, setGenerando] = useState(false);
+  // Cuotas que faltan generar este mes (null = todavía no se sabe) y diálogo de confirmación.
+  const [cuotasAGenerar, setCuotasAGenerar] = useState<number | null>(null);
+  const [confirmarGenerar, setConfirmarGenerar] = useState(false);
   const [snackbar, setSnackbar] = useState<{ open: boolean; mensaje: string; tipo: 'success' | 'error' }>({
     open: false,
     mensaje: '',
@@ -168,6 +180,7 @@ const Pagos: React.FC = () => {
   useEffect(() => {
     cargarPagos();
     cargarResumen();
+    cargarCuotasAGenerar();
     alumnoService.getAll().then(res => setAlumnos(res.data)).catch(() => {
       setSnackbar({ open: true, mensaje: 'No se pudo cargar la lista de alumnos.', tipo: 'error' });
     });
@@ -177,6 +190,13 @@ const Pagos: React.FC = () => {
     pagoService.getAll().then(res => setPagos(res.data)).catch(() => {
       setSnackbar({ open: true, mensaje: 'No se pudieron cargar los pagos.', tipo: 'error' });
     });
+  };
+
+  const cargarCuotasAGenerar = () => {
+    if (!puedeGenerarPagos) return;
+    pagoService.generarMesPreview()
+      .then(res => setCuotasAGenerar(res.data.cantidad))
+      .catch(() => setCuotasAGenerar(null));
   };
 
   const cargarResumen = () => {
@@ -271,7 +291,10 @@ const Pagos: React.FC = () => {
       .catch(() => {
         setSnackbar({ open: true, mensaje: 'No se pudieron generar los pagos del mes.', tipo: 'error' });
       })
-      .finally(() => setGenerando(false));
+      .finally(() => {
+        setGenerando(false);
+        cargarCuotasAGenerar();
+      });
   };
 
   const confirmarEliminar = () => {
@@ -299,7 +322,8 @@ const Pagos: React.FC = () => {
     const nombreCompleto = `${p.alumno?.nombre || ''} ${p.alumno?.apellido || ''}`.toLowerCase();
     const cumpleAlumno = filtroAlumno === '' || nombreCompleto.includes(filtroAlumno.toLowerCase());
     const cumpleMes = filtroMes === '' || (p.fechaPago && p.fechaPago.split('-')[1] === filtroMes);
-    const cumpleEstado = filtroEstado === '' || p.estado === filtroEstado;
+    // Se filtra por el estado que se ve (VENCIDO no se guarda: se calcula en estadoEfectivo).
+    const cumpleEstado = filtroEstado === '' || (p.estadoEfectivo || p.estado) === filtroEstado;
     return cumpleAlumno && cumpleMes && cumpleEstado;
   });
 
@@ -360,15 +384,20 @@ const Pagos: React.FC = () => {
           sx={{ width: { xs: '100%', sm: 'auto' }, alignSelf: { xs: 'stretch', sm: 'center' }, flexShrink: 0 }}
         >
           {puedeGenerarPagos && (
-            <Button
-              variant="outlined"
-              startIcon={<EventRepeatIcon />}
-              onClick={generarPagosDelMes}
-              disabled={generando}
-              sx={{ fontWeight: 700, px: 2.5, py: 1.2 }}
-            >
-              {generando ? 'Generando...' : 'Generar pagos del mes'}
-            </Button>
+            <Tooltip title={cuotasAGenerar === 0 ? `Las cuotas de ${mesActualTexto} ya están generadas` : ''}>
+              {/* span: el Tooltip necesita un elemento habilitado para funcionar con el botón deshabilitado */}
+              <span>
+                <Button
+                  variant="outlined"
+                  startIcon={<EventRepeatIcon />}
+                  onClick={() => setConfirmarGenerar(true)}
+                  disabled={generando || cuotasAGenerar === 0}
+                  sx={{ fontWeight: 700, px: 2.5, py: 1.2 }}
+                >
+                  {generando ? 'Generando...' : 'Generar pagos del mes'}
+                </Button>
+              </span>
+            </Tooltip>
           )}
           <Button
             variant="contained"
@@ -463,17 +492,17 @@ const Pagos: React.FC = () => {
       </Paper>
 
       {/* 4. Tabla de Pagos */}
-      <TableContainer component={Paper} elevation={1} sx={{ borderRadius: 3.5, overflow: 'hidden', mb: 4 }}>
-        <Table>
+      <TableContainer component={Paper} elevation={1} sx={{ borderRadius: 3.5, overflowX: 'auto', mb: 4 }}>
+        <Table sx={{ minWidth: 820 }}>
           <TableHead sx={{ bgcolor: '#f8fafc' }}>
             <TableRow>
-              <TableCell sx={{ color: '#475569', fontWeight: 700, px: 3, py: 2 }}>Alumno</TableCell>
-              <TableCell sx={{ color: '#475569', fontWeight: 700, px: 3, py: 2 }}>Monto</TableCell>
-              <TableCell sx={{ color: '#475569', fontWeight: 700, px: 3, py: 2 }}>Fecha Pago</TableCell>
-              <TableCell sx={{ color: '#475569', fontWeight: 700, px: 3, py: 2 }}>Vencimiento</TableCell>
-              <TableCell sx={{ color: '#475569', fontWeight: 700, px: 3, py: 2 }}>Método</TableCell>
-              <TableCell sx={{ color: '#475569', fontWeight: 700, px: 3, py: 2 }}>Estado</TableCell>
-              <TableCell sx={{ color: '#475569', fontWeight: 700, px: 3, py: 2, textAlign: 'right' }}>Acciones</TableCell>
+              <TableCell sx={{ color: '#475569', fontWeight: 700, px: { xs: 1.5, lg: 3 }, py: 2 }}>Alumno</TableCell>
+              <TableCell sx={{ color: '#475569', fontWeight: 700, px: { xs: 1.5, lg: 3 }, py: 2 }}>Monto</TableCell>
+              <TableCell sx={{ color: '#475569', fontWeight: 700, px: { xs: 1.5, lg: 3 }, py: 2 }}>Fecha Pago</TableCell>
+              <TableCell sx={{ color: '#475569', fontWeight: 700, px: { xs: 1.5, lg: 3 }, py: 2 }}>Vencimiento</TableCell>
+              <TableCell sx={{ color: '#475569', fontWeight: 700, px: { xs: 1.5, lg: 3 }, py: 2 }}>Método</TableCell>
+              <TableCell sx={{ color: '#475569', fontWeight: 700, px: { xs: 1.5, lg: 3 }, py: 2 }}>Estado</TableCell>
+              <TableCell sx={{ color: '#475569', fontWeight: 700, px: { xs: 1.5, lg: 3 }, py: 2, textAlign: 'right', whiteSpace: 'nowrap', position: 'sticky', right: 0, bgcolor: '#f8fafc', zIndex: 1 }}>Acciones</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -491,23 +520,26 @@ const Pagos: React.FC = () => {
                     '&:hover': { bgcolor: '#f8fafc' }
                   }}
                 >
-                  <TableCell sx={{ fontWeight: 700, color: '#0f172a', px: 3, py: 2 }}>
+                  <TableCell sx={{ fontWeight: 700, color: '#0f172a', px: { xs: 1.5, lg: 3 }, py: 2 }}>
                     {pago.alumno?.nombre} {pago.alumno?.apellido}
                   </TableCell>
 
-                  <TableCell sx={{ fontWeight: 800, color: '#16a34a', fontSize: '0.95rem', px: 3, py: 2 }}>
-                    ${Number(pago.monto || 0).toLocaleString('es-AR')}
+                  {/* Verde solo si está cobrado; pendiente o vencida en gris (el chip de Estado marca cuál). */}
+                  <TableCell sx={{ fontWeight: 800, color: pago.estado === 'PAGADO' ? '#16a34a' : '#64748b', fontSize: '0.95rem', px: { xs: 1.5, lg: 3 }, py: 2, whiteSpace: 'nowrap' }}>
+                    {pago.estado !== 'PAGADO' && Number(pago.monto || 0) === 0
+                      ? <Typography component="span" variant="body2" sx={{ color: '#94a3b8', fontWeight: 600 }}>Sin monto</Typography>
+                      : `$${Number(pago.monto || 0).toLocaleString('es-AR')}`}
                   </TableCell>
 
-                  <TableCell sx={{ color: '#475569', fontWeight: 500, px: 3, py: 2 }}>
+                  <TableCell sx={{ color: '#475569', fontWeight: 500, px: { xs: 1.5, lg: 3 }, py: 2 }}>
                     {formatearFecha(pago.fechaPago)}
                   </TableCell>
 
-                  <TableCell sx={{ color: '#475569', fontWeight: 500, px: 3, py: 2 }}>
+                  <TableCell sx={{ color: '#475569', fontWeight: 500, px: { xs: 1.5, lg: 3 }, py: 2 }}>
                     {formatearFecha(pago.fechaVencimiento)}
                   </TableCell>
 
-                  <TableCell sx={{ px: 3, py: 2 }}>
+                  <TableCell sx={{ px: { xs: 1.5, lg: 3 }, py: 2 }}>
                     {met ? (
                       <Chip
                         icon={met.icon}
@@ -525,7 +557,7 @@ const Pagos: React.FC = () => {
                     )}
                   </TableCell>
 
-                  <TableCell sx={{ px: 3, py: 2 }}>
+                  <TableCell sx={{ px: { xs: 1.5, lg: 3 }, py: 2 }}>
                     <Chip
                       label={st.label}
                       size="small"
@@ -538,7 +570,7 @@ const Pagos: React.FC = () => {
                     />
                   </TableCell>
 
-                  <TableCell sx={{ textAlign: 'right', px: 3, py: 2 }}>
+                  <TableCell sx={{ textAlign: 'right', px: { xs: 1.5, lg: 3 }, py: 2, whiteSpace: 'nowrap', position: 'sticky', right: 0, bgcolor: '#ffffff' }}>
                     <Tooltip title="Editar Pago">
                       <IconButton
                         size="small"
@@ -747,6 +779,20 @@ const Pagos: React.FC = () => {
           <Button onClick={cobrarCuotaPendiente} variant="contained">Cobrar la pendiente</Button>
         </DialogActions>
       </Dialog>
+
+      <ConfirmDialog
+        open={confirmarGenerar}
+        titulo="Generar pagos del mes"
+        mensaje={
+          cuotasAGenerar === null
+            ? <>Se van a generar las cuotas de <strong>{mesActualTexto}</strong> de los alumnos activos que todavía no la tienen.</>
+            : <>Se {cuotasAGenerar === 1 ? 'va' : 'van'} a generar <strong>{cuotasAGenerar} cuota{cuotasAGenerar === 1 ? '' : 's'}</strong> para <strong>{mesActualTexto}</strong>, con vencimiento el día 10. Los alumnos que ya tienen la cuota del mes no se tocan.</>
+        }
+        textoConfirmar="Generar"
+        colorConfirmar="primary"
+        onConfirm={generarPagosDelMes}
+        onClose={() => setConfirmarGenerar(false)}
+      />
 
       <ConfirmDialog
         open={!!pagoAEliminar}

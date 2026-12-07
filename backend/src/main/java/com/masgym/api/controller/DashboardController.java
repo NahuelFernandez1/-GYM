@@ -37,8 +37,9 @@ public class DashboardController {
     public ResponseEntity<Map<String, Object>> obtenerKpis() {
         Map<String, Object> kpis = new HashMap<>();
         kpis.put("alumnosActivos", alumnoService.contarActivos());
-        kpis.put("pagosPendientes", pagoService.contarPorEstado("PENDIENTE"));
-        kpis.put("pagosVencidos", pagoService.contarPorEstado("VENCIDO"));
+        // Pendientes al dia y vencidos no se superponen: un pago PENDIENTE cuenta en uno u otro.
+        kpis.put("pagosPendientes", pagoService.contarPendientesAlDia());
+        kpis.put("pagosVencidos", pagoService.contarVencidos());
         return ResponseEntity.ok(kpis);
     }
 
