@@ -15,3 +15,9 @@ www.{$DOMAIN} {
 		file_server
 	}
 }
+
+# Centavo comparte este Caddy (es el único con los puertos 80/443 del VPS).
+# Si se borra este bloque, centavo.masgym.tech deja de andar con ERR_SSL_PROTOCOL_ERROR.
+centavo.masgym.tech {
+	reverse_proxy centavo-web-1:80
+}
