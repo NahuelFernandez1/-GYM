@@ -16,6 +16,7 @@ import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import EventBusyIcon from '@mui/icons-material/EventBusy';
 import { dashboardService } from '../services/api';
 import { DashboardKPIs, AlumnoPorVencer } from '../types';
+import { useAuth } from '../context/AuthContext';
 import { formatearFecha } from '../utils/fechas';
 
 interface KpiCardProps {
@@ -27,6 +28,10 @@ interface KpiCardProps {
   subtitulo?: string;
   onClick?: () => void;
 }
+
+// Color neutro para las tarjetas cuyo valor no requiere atención (por ejemplo, 0 vencidos).
+const GRIS = '#64748b';
+const GRADIENTE_GRIS = 'linear-gradient(135deg, rgba(100, 116, 139, 0.25) 0%, rgba(100, 116, 139, 0) 100%)';
 
 const KpiCard: React.FC<KpiCardProps> = ({ titulo, valor, icono, color, gradient, subtitulo, onClick }) => (
   <Card
@@ -115,6 +120,9 @@ const KpiCard: React.FC<KpiCardProps> = ({ titulo, valor, icono, color, gradient
 const Dashboard: React.FC = () => {
   const [kpis, setKpis] = useState<DashboardKPIs | null>(null);
   const [planesPorVencer, setPlanesPorVencer] = useState<AlumnoPorVencer[]>([]);
+  const { usuario } = useAuth();
+  // Solo el primer nombre del usuario logueado ("Tomas", "Francisco"...).
+  const primerNombre = usuario?.nombre?.trim().split(/\s+/)[0] || 'Coach';
   const [dialogPlanesOpen, setDialogPlanesOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
@@ -136,6 +144,8 @@ const Dashboard: React.FC = () => {
   }, []);
 
   const vencidos = planesPorVencer.filter(p => p.vencido);
+  const pendientes = Number(kpis?.pagosPendientes ?? 0);
+  const vencidosPagos = Number(kpis?.pagosVencidos ?? 0);
   const proximos = planesPorVencer.filter(p => !p.vencido);
 
   if (loading) {
@@ -213,7 +223,7 @@ const Dashboard: React.FC = () => {
               />
             </Stack>
             <Typography variant="h4" sx={{ fontWeight: 800, color: '#ffffff', mb: 0.5 }}>
-              ¡Hola de nuevo, Coach! 👋
+              ¡Hola de nuevo, {primerNombre}! 👋
             </Typography>
             <Typography variant="body1" sx={{ color: '#94a3b8', maxWidth: 600 }}>
               Aquí tenés el estado general de tus alumnos, cuotas cobradas y vencimientos de esta semana.
@@ -264,30 +274,31 @@ const Dashboard: React.FC = () => {
             icono={<PeopleIcon />}
             color="#16a34a"
             gradient="linear-gradient(135deg, rgba(22, 163, 74, 0.4) 0%, rgba(22, 163, 74, 0) 100%)"
-            subtitulo="Activos"
-            onClick={() => navigate('/alumnos')}
+            onClick={() => navigate('/alumnos?estado=ACTIVO')}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
             titulo="Pagos Pendientes"
-            valor={kpis?.pagosPendientes ?? 0}
+            valor={pendientes}
             icono={<PaymentIcon />}
-            color="#f59e0b"
-            gradient="linear-gradient(135deg, rgba(245, 158, 11, 0.4) 0%, rgba(245, 158, 11, 0) 100%)"
-            subtitulo="Por cobrar"
-            onClick={() => navigate('/pagos')}
+            color={pendientes > 0 ? '#f59e0b' : GRIS}
+            gradient={pendientes > 0
+              ? 'linear-gradient(135deg, rgba(245, 158, 11, 0.4) 0%, rgba(245, 158, 11, 0) 100%)'
+              : GRADIENTE_GRIS}
+            onClick={() => navigate('/pagos?estado=PENDIENTE')}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <KpiCard
             titulo="Pagos Vencidos"
-            valor={kpis?.pagosVencidos ?? 0}
+            valor={vencidosPagos}
             icono={<WarningIcon />}
-            color="#ef4444"
-            gradient="linear-gradient(135deg, rgba(239, 68, 68, 0.4) 0%, rgba(239, 68, 68, 0) 100%)"
-            subtitulo="Atención"
-            onClick={() => navigate('/pagos')}
+            color={vencidosPagos > 0 ? '#ef4444' : GRIS}
+            gradient={vencidosPagos > 0
+              ? 'linear-gradient(135deg, rgba(239, 68, 68, 0.4) 0%, rgba(239, 68, 68, 0) 100%)'
+              : GRADIENTE_GRIS}
+            onClick={() => navigate('/pagos?estado=VENCIDO')}
           />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
@@ -295,11 +306,12 @@ const Dashboard: React.FC = () => {
             titulo="Planes por vencer"
             valor={planesPorVencer.length}
             icono={<EventBusyIcon />}
-            color={vencidos.length > 0 ? '#ef4444' : '#f59e0b'}
+            color={vencidos.length > 0 ? '#ef4444' : planesPorVencer.length > 0 ? '#f59e0b' : GRIS}
             gradient={vencidos.length > 0
               ? 'linear-gradient(135deg, rgba(239, 68, 68, 0.4) 0%, rgba(239, 68, 68, 0) 100%)'
-              : 'linear-gradient(135deg, rgba(245, 158, 11, 0.4) 0%, rgba(245, 158, 11, 0) 100%)'}
-            subtitulo="Plan"
+              : planesPorVencer.length > 0
+                ? 'linear-gradient(135deg, rgba(245, 158, 11, 0.4) 0%, rgba(245, 158, 11, 0) 100%)'
+                : GRADIENTE_GRIS}
             onClick={() => setDialogPlanesOpen(true)}
           />
         </Grid>
@@ -452,7 +464,7 @@ const Dashboard: React.FC = () => {
                   >
                     <ListItemText
                       primary={item.nombreCompleto}
-                      secondary={`Vencimiento: ${formatearFecha(item.fechaVencimientoCuota)}`}
+                      secondary={`${item.nombrePlan} · Termina el ${formatearFecha(item.fechaFin)}`}
                       slotProps={{ primary: { sx: { fontWeight: 600 } } }}
                       sx={{ pr: 14 }}
                     />

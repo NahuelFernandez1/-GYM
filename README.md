@@ -28,8 +28,38 @@ npm start
 El proyecto vive en `/opt/masgym` y la configuracion en `/opt/masgym/.env`
 (ver `.env.example`, nunca se commitea).
 
-Deploy de una nueva version, desde la PC (el VPS no tiene un clon de git;
-se le copia el codigo commiteado):
+### Deploy automatico (GitHub Actions)
+
+Cada push a `main` (por ejemplo, al hacer merge de un PR) ejecuta
+`.github/workflows/deploy.yml`: compila backend y frontend, hace un backup
+de la base en el VPS (`backups/masgym-predeploy-<fecha-hora>.dump`), copia
+el codigo y corre `docker compose up -d --build`. Si algo no compila, no
+se sube nada. Tambien se puede correr a mano desde Actions -> "Deploy
+MASGYM" -> Run workflow.
+
+Configuracion (una sola vez), desde la terminal del VPS en el panel de
+Hostinger:
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/github_deploy -N "" -C "github-actions-masgym"
+cat ~/.ssh/github_deploy.pub >> ~/.ssh/authorized_keys
+cat ~/.ssh/github_deploy      # copiar TODO, incluidas las lineas BEGIN/END
+```
+
+En GitHub: Settings -> Secrets and variables -> Actions -> New repository
+secret:
+
+- `VPS_SSH_KEY`: la clave privada que mostro el ultimo comando.
+- `VPS_HOST`: la IP del VPS.
+- `VPS_USER`: `root`.
+
+Despues de cargarla en GitHub, borrar la copia privada del VPS:
+`rm ~/.ssh/github_deploy` (la publica queda en `authorized_keys`).
+
+### Deploy manual
+
+Desde la PC (el VPS no tiene un clon de git; se le copia el codigo
+commiteado):
 
 ```bash
 git -c core.autocrlf=false archive --format=tar HEAD | ssh -i ~/.ssh/masgym_vps root@189.24.5.100 "tar -x -C /opt/masgym"

@@ -1,0 +1,131 @@
+# Compila y despliega MASGYM en el VPS de Hostinger.
+#
+# Se ejecuta solo con cada push a main (por ejemplo, al hacer merge de un PR)
+# y también a mano desde la pestaña Actions -> "Deploy MASGYM" -> Run workflow.
+# En los PR hacia main solo compila (para saber antes del merge si algo se rompe).
+#
+# Secrets necesarios (Settings -> Secrets and variables -> Actions):
+#   VPS_HOST     IP del VPS
+#   VPS_USER     usuario SSH (root)
+#   VPS_SSH_KEY  clave privada SSH exclusiva para el deploy (ver README)
+
+name: Deploy MASGYM
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  # 1) Si algo no compila, no se sube nada.
+  compilar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Compilar backend
+        working-directory: backend
+        run: |
+          chmod +x mvnw
+          ./mvnw -B -q -DskipTests package
+
+      - name: Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Compilar frontend
+        working-directory: frontend
+        env:
+          # CRA trata los warnings como errores si CI=true; acá solo queremos
+          # frenar ante errores reales de compilación o de tipos.
+          CI: "false"
+          # Igual que en frontend/Dockerfile.
+          REACT_APP_API_URL: /api
+        # npm install (no npm ci) porque package-lock.json está desfasado de
+        # package.json; es lo mismo que hace el Dockerfile de producción.
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+
+  # 2) Backup + copia del código + reinicio de contenedores en el VPS.
+  desplegar:
+    needs: compilar
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: produccion
+    # Nunca dos deploys al mismo tiempo; si llega otro, espera a que termine el actual.
+    concurrency:
+      group: deploy-produccion
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar SSH
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Backup de la base antes del deploy
+        env:
+          DESTINO: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
+        run: |
+          ssh -i ~/.ssh/deploy_key "$DESTINO" '
+            set -e
+            cd /opt/masgym
+            mkdir -p backups
+            . ./.env
+            ARCHIVO="backups/masgym-predeploy-$(date +%F-%H%M).dump"
+            docker compose exec -T db pg_dump -U "$DB_USERNAME" -d masgym -Fc > "$ARCHIVO"
+            test -s "$ARCHIVO"
+            echo "Backup OK: $ARCHIVO ($(du -h "$ARCHIVO" | cut -f1))"
+          '
+
+      - name: Copiar el código al VPS
+        env:
+          DESTINO: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
+        run: |
+          git -c core.autocrlf=false archive --format=tar HEAD \
+            | ssh -i ~/.ssh/deploy_key "$DESTINO" "tar -x -C /opt/masgym"
+
+      - name: Levantar la nueva versión
+        env:
+          DESTINO: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
+        run: |
+          ssh -i ~/.ssh/deploy_key "$DESTINO" '
+            set -e
+            cd /opt/masgym
+            docker compose up -d --build
+            docker image prune -f
+            docker compose ps
+          '
+
+      - name: Verificar que el sitio responde
+        run: |
+          for i in $(seq 1 18); do
+            if curl -fsS -o /dev/null https://masgym.tech/; then
+              echo "Sitio OK"; exit 0
+            fi
+            echo "Esperando que levante... ($i)"; sleep 10
+          done
+          echo "El sitio no respondió en 3 minutos: revisá los logs en el VPS"; exit 1
+
+      - name: Limpiar la clave
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

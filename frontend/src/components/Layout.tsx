@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Box, Drawer, AppBar, Toolbar, List, ListItem,
@@ -41,6 +41,12 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
+
+  // Al cambiar de sección, volver arriba de todo (React Router no lo hace solo y
+  // la pantalla nueva abría con el scroll de la anterior).
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [location.pathname]);
   const { usuario, logout } = useAuth();
 
   const items = usuario?.rol === 'ADMIN'

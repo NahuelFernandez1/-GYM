@@ -45,9 +45,12 @@ public class PagoController {
         return ResponseEntity.ok(pagoService.obtenerProximosAVencer(dias));
     }
 
+    // forzar=true: crear igual aunque el alumno tenga una cuota pendiente (el front lo pide
+    // solo despues de avisarle al usuario).
     @PostMapping
-    public ResponseEntity<Pago> crear(@RequestBody Pago pago) {
-        return ResponseEntity.ok(pagoService.guardar(pago));
+    public ResponseEntity<Pago> crear(@RequestBody Pago pago,
+                                      @RequestParam(defaultValue = "false") boolean forzar) {
+        return ResponseEntity.ok(pagoService.crear(pago, forzar));
     }
 
     @PutMapping("/{id}")
@@ -71,6 +74,14 @@ public class PagoController {
         int generados = pagoService.generarPagosDelMes();
         Map<String, Object> body = new java.util.HashMap<>();
         body.put("generados", generados);
+        return ResponseEntity.ok(body);
+    }
+
+    // Vista previa para el boton "Generar pagos del mes": cuantas cuotas se crearian.
+    @GetMapping("/generar-mes/preview")
+    public ResponseEntity<Map<String, Object>> previewGenerarPagosDelMes() {
+        Map<String, Object> body = new java.util.HashMap<>();
+        body.put("cantidad", pagoService.contarPagosAGenerar());
         return ResponseEntity.ok(body);
     }
 
