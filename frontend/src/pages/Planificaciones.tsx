@@ -18,6 +18,7 @@ import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import { planificacionService, alumnoService } from '../services/api';
 import { useNavigate } from 'react-router-dom';
 import Autocomplete from '@mui/material/Autocomplete';
+import { filtroDeBusqueda, textoSinOpciones } from '../utils/buscar';
 import { Planificacion, Alumno, EstadoPlanificacion } from '../types';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { formatearFecha } from '../utils/fechas';
@@ -38,10 +39,14 @@ const planInicial: Planificacion = {
   cantidadSemanas: 5,
 };
 
+// Buscador de alumno: no lista nada hasta escribir; busca por nombre, apellido o DNI.
+const filtrarAlumnos = filtroDeBusqueda<Alumno>(a => `${a.nombre} ${a.apellido} ${a.dni || ''}`);
+
 const Planificaciones: React.FC = () => {
   const navigate = useNavigate();
   const [planes, setPlanes] = useState<Planificacion[]>([]);
   const [alumnos, setAlumnos] = useState<Alumno[]>([]);
+  const [busquedaAlumno, setBusquedaAlumno] = useState('');
   const [filtro, setFiltro] = useState('');
   const [filtroEstado, setFiltroEstado] = useState<string>('TODOS');
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -414,11 +419,23 @@ const Planificaciones: React.FC = () => {
 
             <Autocomplete
               options={alumnos}
+              filterOptions={filtrarAlumnos}
               getOptionLabel={(a) => `${a.nombre} ${a.apellido}`}
-              value={planActual.alumno || null}
+              isOptionEqualToValue={(a, b) => a.id === b.id}
+              value={alumnos.find(a => a.id === planActual.alumno?.id) || planActual.alumno || null}
               onChange={(_, newValue) => setPlanActual({ ...planActual, alumno: newValue })}
+              onInputChange={(_, texto) => setBusquedaAlumno(texto)}
+              noOptionsText={textoSinOpciones(busquedaAlumno, 'No hay alumnos con ese nombre o DNI')}
+              renderOption={(props, a) => (
+                <li {...props} key={a.id}>
+                  {a.nombre} {a.apellido}
+                  <Typography component="span" sx={{ ml: 1, color: 'text.secondary', fontSize: 13 }}>
+                    DNI {a.dni || '—'}
+                  </Typography>
+                </li>
+              )}
               renderInput={(params) => (
-                <TextField {...params} size="small" label="Alumno asignado" placeholder="Buscar alumno..." />
+                <TextField {...params} size="small" label="Alumno asignado" placeholder="Escribí nombre, apellido o DNI..." />
               )}
             />
 
