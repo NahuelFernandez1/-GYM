@@ -104,6 +104,16 @@ jobs:
           git -c core.autocrlf=false archive --format=tar HEAD \
             | ssh -i ~/.ssh/deploy_key "$DESTINO" "tar -x -C /opt/masgym"
 
+      # Corre antes de reconstruir el backend: si falla, el deploy se corta y queda
+      # andando la versión anterior (las migraciones solo agregan, no rompen el backend viejo).
+      # Solo desde main: un "Run workflow" manual desde otra rama no toca la base.
+      - name: Aplicar migraciones de la base
+        if: github.ref == 'refs/heads/main'
+        env:
+          DESTINO: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
+        run: |
+          ssh -i ~/.ssh/deploy_key "$DESTINO" 'sh /opt/masgym/deploy/migrar.sh'
+
       - name: Levantar la nueva versión
         env:
           DESTINO: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
