@@ -95,7 +95,7 @@ public class AppAlumnoService {
                         .thenComparing(EjercicioFijoPlan::getId))
                 .map(f -> new AppAlumnoDTO.Fijo(f.getTipoBloque().name(), f.getEjercicio().getNombre(),
                         f.getEjercicio().getDescripcion(), YouTube.idDeVideo(f.getEjercicio().getVideoUrl()),
-                        f.getSeriesReps()))
+                        linkSeguro(f.getEjercicio().getVideoUrl()), f.getSeriesReps()))
                 .toList();
 
         List<AppAlumnoDTO.Dia> dias = Optional.ofNullable(p.getDias()).orElse(List.of()).stream()
@@ -126,7 +126,14 @@ public class AppAlumnoService {
         }
         Ejercicio e = ep.getEjercicio();
         return new AppAlumnoDTO.Ejercicio(ep.getId(), e.getNombre(), e.getDescripcion(),
-                YouTube.idDeVideo(e.getVideoUrl()), ep.getCircuito(), semanas);
+                YouTube.idDeVideo(e.getVideoUrl()), linkSeguro(e.getVideoUrl()), ep.getCircuito(), semanas);
+    }
+
+    /** El link tal cual, solo si es http(s): nunca un "javascript:" u otra cosa en un href. */
+    static String linkSeguro(String url) {
+        if (url == null) return null;
+        String u = url.trim();
+        return u.matches("(?i)https?://[^\\s\"<>]+") ? u : null;
     }
 
     private static String clave(Long ejercicioPlanificadoId, int semana) {
@@ -210,16 +217,31 @@ public class AppAlumnoService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Alumno no encontrado."));
         BigDecimal monto = pagoRepository.findFirstByAlumnoIdOrderByFechaVencimientoDescIdDesc(alumnoId)
                 .map(Pago::getMonto).orElse(null);
+        List<AppAlumnoDTO.PagoHecho> ultimos = pagoRepository.findByAlumnoId(alumnoId).stream()
+                .filter(p -> "PAGADO".equals(p.getEstado()))
+                .sorted(Comparator.comparing(Pago::getFechaVencimiento).reversed())
+                .limit(3)
+                .map(p -> new AppAlumnoDTO.PagoHecho(p.getFechaVencimiento(), p.getFechaPago(), p.getMonto()))
+                .toList();
 
         LocalDate vence = a.getFechaVencimientoCuota();
-        if (vence == null) return new AppAlumnoDTO.Cuota(null, "SIN_DATOS", null, monto);
+        if (vence == null) return new AppAlumnoDTO.Cuota(null, "SIN_DATOS", null, monto, ultimos);
 
         long dias = ChronoUnit.DAYS.between(LocalDate.now(ZONA), vence);
         String estado = dias < 0 ? "VENCIDA" : dias <= DIAS_CUOTA_POR_VENCER ? "POR_VENCER" : "AL_DIA";
-        return new AppAlumnoDTO.Cuota(vence, estado, dias, monto);
+        return new AppAlumnoDTO.Cuota(vence, estado, dias, monto, ultimos);
     }
 
     // ---- Panel ----
+
+    /** Para el profe: el mismo plan que ve el alumno, con lo indicado y lo registrado. */
+    @Transactional(readOnly = true)
+    public Optional<AppAlumnoDTO.Plan> verPlanDelAlumno(Long alumnoId) {
+        if (!alumnoRepository.existsById(alumnoId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Alumno no encontrado.");
+        }
+        return verPlan(alumnoId);
+    }
 
     @Transactional(readOnly = true)
     public List<AppAlumnoDTO.RegistroPanel> registrosDelPlan(Long planId) {

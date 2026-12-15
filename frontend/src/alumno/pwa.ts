@@ -1,7 +1,7 @@
 /**
  * Instalar la app del alumno en el celular (PWA). Solo para /alumno: el panel sigue
  * siendo una pagina comun.
- * - Cambia el manifest por el del alumno (abre en /alumno, nombre y colores propios).
+ * - Cambia el manifest por el del alumno (abre en /alumno/rutina, nombre y colores propios).
  * - Registra un service worker limitado a /alumno/ (sw-alumno.js): guarda la pagina
  *   para que abra sin señal; la API nunca se guarda ahi (el plan offline va en localStorage).
  * - Guarda el aviso de instalacion de Android/Chrome para ofrecerlo con un boton.
@@ -41,6 +41,14 @@ export function estaInstalada(): boolean {
 
 export function esIPhone(): boolean {
   return /iphone|ipad|ipod/i.test(navigator.userAgent);
+}
+
+/**
+ * Abierta dentro del navegador interno de una app (WhatsApp, Instagram, Facebook): desde
+ * ahi no se puede instalar, hay que abrirla en Safari o Chrome.
+ */
+export function enNavegadorDeApp(): boolean {
+  return /WhatsApp|FBAN|FBAV|Instagram|Line\//i.test(navigator.userAgent);
 }
 
 export function puedeInstalar(): boolean {

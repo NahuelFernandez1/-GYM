@@ -4,6 +4,13 @@
  * (el ultimo plan para ver offline lo guarda la app en localStorage).
  */
 const CACHE = 'masgym-alumno-v1';
+const PAGINA = '/alumno/rutina'; // la pagina de la app (cualquier ruta de /alumno/ es el mismo index.html)
+
+// Si nunca se guardo la pagina y no hay señal: un mensaje simple en vez del error del navegador.
+const SIN_CONEXION = '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+  '<title>+GYM</title><body style="margin:0;font-family:Inter,system-ui,sans-serif;background:#0f172a;color:#fff;display:flex;' +
+  'align-items:center;justify-content:center;min-height:100vh;text-align:center;padding:24px;box-sizing:border-box">' +
+  '<div><h1 style="font-size:22px">Sin conexión</h1><p style="color:#cbd5e1">Conectate a internet y volvé a abrir +GYM.</p></div></body></html>';
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -27,10 +34,11 @@ self.addEventListener('fetch', (event) => {
       fetch(req)
         .then((resp) => {
           const copia = resp.clone();
-          caches.open(CACHE).then((c) => c.put('/alumno/', copia));
+          if (resp.ok) caches.open(CACHE).then((c) => c.put(PAGINA, copia));
           return resp;
         })
-        .catch(() => caches.match('/alumno/'))
+        .catch(() => caches.match(PAGINA).then((guardada) =>
+          guardada || new Response(SIN_CONEXION, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })))
     );
     return;
   }

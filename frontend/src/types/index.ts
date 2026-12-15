@@ -167,3 +167,30 @@ export interface RegistroPanel {
   comentario: string | null;
   fechaActualizacion: string;
 }
+
+/** El plan que ve el alumno en su app, con lo indicado por semana y lo que registro. */
+export interface PlanConRegistros {
+  id: number;
+  nombre: string;
+  fechaInicio: string;
+  fechaFin: string;
+  cantidadSemanas: number;
+  semanaActual: number;
+  vencido: boolean;
+  dias: {
+    id: number;
+    diaSemana: string;
+    ejercicios: {
+      id: number;
+      nombre: string;
+      circuito: string | null;
+      semanas: {
+        numeroSemana: number;
+        series: number | null;
+        reps: string | null;
+        rir: string | null;
+        registro: { hecho: boolean; kgUsados: number | null; comentario: string | null; fechaActualizacion: string } | null;
+      }[];
+    }[];
+  }[];
+}

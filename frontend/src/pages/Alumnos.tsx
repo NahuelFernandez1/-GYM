@@ -284,7 +284,7 @@ const Alumnos: React.FC = () => {
 
       {/* 3. Table Container */}
       <TableContainer component={Paper} elevation={1} sx={{ borderRadius: 3.5, overflowX: 'auto', mb: 4 }}>
-        <Table sx={{ minWidth: 720 }}>
+        <Table sx={{ minWidth: 860 }}>
           <TableHead sx={{ bgcolor: '#f8fafc' }}>
             <TableRow>
               <TableCell sx={{ color: '#475569', fontWeight: 700, px: { xs: 1.5, lg: 3 }, py: 2 }}>Alumno</TableCell>
@@ -292,6 +292,7 @@ const Alumnos: React.FC = () => {
               <TableCell sx={{ color: '#475569', fontWeight: 700, px: { xs: 1.5, lg: 3 }, py: 2 }}>Contacto</TableCell>
               <TableCell sx={{ color: '#475569', fontWeight: 700, px: { xs: 1.5, lg: 3 }, py: 2 }}>Estado</TableCell>
               <TableCell sx={{ color: '#475569', fontWeight: 700, px: { xs: 1.5, lg: 3 }, py: 2 }}>Vencimiento</TableCell>
+              <TableCell sx={{ color: '#475569', fontWeight: 700, px: { xs: 1.5, lg: 3 }, py: 2 }}>Último ingreso a la app</TableCell>
               <TableCell sx={{ color: '#475569', fontWeight: 700, px: { xs: 1.5, lg: 3 }, py: 2, textAlign: 'right', whiteSpace: 'nowrap', position: 'sticky', right: 0, bgcolor: '#f8fafc', zIndex: 1 }}>Acciones</TableCell>
             </TableRow>
           </TableHead>
@@ -385,6 +386,14 @@ const Alumnos: React.FC = () => {
                     )}
                   </TableCell>
 
+                  <TableCell sx={{ px: { xs: 1.5, lg: 3 }, py: 2 }}>
+                    <Typography variant="caption" color={alumno.ultimoIngresoApp ? 'text.primary' : 'text.secondary'} sx={{ whiteSpace: 'nowrap' }}>
+                      {alumno.ultimoIngresoApp
+                        ? `${formatearFecha(alumno.ultimoIngresoApp)} ${alumno.ultimoIngresoApp.slice(11, 16)}`
+                        : alumno.accesoActivo ? 'Nunca entró' : 'Sin acceso'}
+                    </Typography>
+                  </TableCell>
+
                   <TableCell sx={{ textAlign: 'right', px: { xs: 1.5, lg: 3 }, py: 2, whiteSpace: 'nowrap', position: 'sticky', right: 0, bgcolor: '#ffffff' }}>
                     <Tooltip title="Ver ficha y app">
                       <IconButton
@@ -420,7 +429,7 @@ const Alumnos: React.FC = () => {
 
             {alumnosFiltrados.length === 0 && (
               <TableRow>
-                <TableCell colSpan={6} align="center" sx={{ py: 8 }}>
+                <TableCell colSpan={7} align="center" sx={{ py: 8 }}>
                   <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5 }}>
                     <PersonIcon sx={{ fontSize: 48, color: '#cbd5e1' }} />
                     <Typography variant="body1" sx={{ fontWeight: 700, color: '#0f172a' }}>

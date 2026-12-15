@@ -4,7 +4,7 @@
   "name": "+GYM - Mi rutina",
   "description": "Tu rutina, tus registros y tu cuota de +GYM",
   "lang": "es-AR",
-  "start_url": "/alumno/",
+  "start_url": "/alumno/rutina",
   "scope": "/alumno/",
   "display": "standalone",
   "orientation": "portrait",

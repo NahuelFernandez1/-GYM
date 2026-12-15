@@ -164,6 +164,7 @@ class AppAlumnoTest {
                 .andExpect(jsonPath("$.dias[0].diaSemana").value("Lunes"))
                 .andExpect(jsonPath("$.dias[0].ejercicios[0].nombre").value("Sentadilla"))
                 .andExpect(jsonPath("$.dias[0].ejercicios[0].videoId").value("xOyg1f__U_Q"))
+                .andExpect(jsonPath("$.dias[0].ejercicios[0].videoUrl").value("https://www.youtube.com/shorts/xOyg1f__U_Q?feature=share"))
                 .andExpect(jsonPath("$.dias[0].ejercicios[0].semanas.length()").value(4))
                 .andExpect(jsonPath("$.dias[0].ejercicios[0].semanas[1].reps").value("10"))
                 .andExpect(jsonPath("$.dias[0].ejercicios[0].semanas[1].registro").value(nullValue()));
@@ -210,6 +211,15 @@ class AppAlumnoTest {
                 .andExpect(jsonPath("$[0].ejercicio").value("Sentadilla"))
                 .andExpect(jsonPath("$[0].numeroSemana").value(1))
                 .andExpect(jsonPath("$[0].kgUsados").value(45));
+
+        // El profe ve el mismo plan, con lo indicado y lo registrado, desde la ficha del alumno.
+        mvc.perform(get("/api/alumnos/" + ana.getId() + "/registros").header("Authorization", "Bearer " + tokenProfe))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(p.getId()))
+                .andExpect(jsonPath("$.dias[0].ejercicios[0].semanas[0].reps").value("10"))
+                .andExpect(jsonPath("$.dias[0].ejercicios[0].semanas[0].registro.kgUsados").value(45));
+        mvc.perform(get("/api/alumnos/" + beto.getId() + "/registros").header("Authorization", "Bearer " + tokenProfe))
+                .andExpect(status().isNoContent());
 
         // Todo vacio: se borra.
         anotar(tokenAna, ep, 1, ",\"hecho\":false").andExpect(status().isNoContent());
@@ -271,7 +281,21 @@ class AppAlumnoTest {
         mvc.perform(get("/api/alumno/me/cuota").header("Authorization", "Bearer " + tokenAna))
                 .andExpect(jsonPath("$.estado").value("POR_VENCER"))
                 .andExpect(jsonPath("$.diasRestantes").value(3))
-                .andExpect(jsonPath("$.monto").value(25000));
+                .andExpect(jsonPath("$.monto").value(25000))
+                .andExpect(jsonPath("$.ultimosPagos.length()").value(0));
+
+        for (int i = 1; i <= 4; i++) {
+            Pago pagado = new Pago();
+            pagado.setAlumno(ana);
+            pagado.setMonto(new BigDecimal("20000.00"));
+            pagado.setFechaVencimiento(HOY.minusMonths(i));
+            pagado.setFechaPago(HOY.minusMonths(i).minusDays(2));
+            pagado.setEstado("PAGADO");
+            pagoRepository.save(pagado);
+        }
+        mvc.perform(get("/api/alumno/me/cuota").header("Authorization", "Bearer " + tokenAna))
+                .andExpect(jsonPath("$.ultimosPagos.length()").value(3))
+                .andExpect(jsonPath("$.ultimosPagos[0].fechaVencimiento").value(HOY.minusMonths(1).toString()));
 
         ana.setFechaVencimientoCuota(HOY.minusDays(1));
         alumnoRepository.save(ana);
@@ -293,6 +317,10 @@ class AppAlumnoTest {
                 .andExpect(status().isForbidden());
         mvc.perform(get("/api/alumno/me/plan").header("Authorization", "Bearer " + tokenProfe))
                 .andExpect(status().isForbidden());
+        mvc.perform(get("/api/alumnos/" + ana.getId() + "/registros").header("Authorization", "Bearer " + tokenAna))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/alumnos/999999/registros").header("Authorization", "Bearer " + tokenProfe))
+                .andExpect(status().isNotFound());
         mvc.perform(get("/api/alumno/me/plan")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/planificaciones/999999/registros").header("Authorization", "Bearer " + tokenProfe))
                 .andExpect(status().isNotFound());

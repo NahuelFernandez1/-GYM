@@ -1,140 +1,107 @@
 import React, { useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import {
-  Alert, BottomNavigation, BottomNavigationAction, Box, Button, CircularProgress, Paper, TextField, Typography,
-} from '@mui/material';
-import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
-import PaymentsIcon from '@mui/icons-material/Payments';
-import PersonIcon from '@mui/icons-material/Person';
-import { alumnoApi, haySesionAlumno, mensajeDeError, NOMBRE_ALUMNO_KEY } from './apiAlumno';
+import { Box } from '@mui/material';
+import { haySesionAlumno } from './apiAlumno';
+import Ingreso from './Ingreso';
 import Rutina from './Rutina';
 import Cuota from './Cuota';
-import Perfil from './Perfil';
-import { usarManifestDelAlumno } from './pwa';
+import Perfil, { PasosInstalar } from './Perfil';
+import { PlanProvider } from './planAlumno';
+import { BotonCerrar, C, HojaInferior, IconoCuota, IconoPerfil, IconoRutina, TITULO } from './comun';
+import { esIPhone, estaInstalada, usarManifestDelAlumno } from './pwa';
 
 /**
- * App del alumno, en /alumno. Pensada para el celular: ingreso con DNI + PIN y
- * tres pestañas abajo (rutina, cuota, perfil). No comparte sesion con el panel.
+ * App del alumno (mobile first, mismo React que el panel pero con sesion aparte).
+ * /alumno: ingreso. /alumno/rutina, /alumno/cuota, /alumno/perfil: con sesion, barra abajo.
  */
 const AppAlumno: React.FC = () => {
   const [conSesion, setConSesion] = useState(haySesionAlumno());
-  const location = useLocation();
+  const navigate = useNavigate();
 
   useEffect(() => {
     usarManifestDelAlumno();
   }, []);
 
-  // El link del WhatsApp es /alumno; la app instalada vive en /alumno/ (el alcance del
-  // service worker no puede ser "/alumno" porque tambien tomaria /alumnos del panel).
-  if (location.pathname === '/alumno') return <Navigate to="/alumno/" replace />;
-
-  if (!conSesion) return <Ingreso alIngresar={() => setConSesion(true)} />;
-  return <Principal alSalir={() => setConSesion(false)} />;
-};
-
-// ---- Ingreso ----
-
-const Ingreso: React.FC<{ alIngresar: () => void }> = ({ alIngresar }) => {
-  const [dni, setDni] = useState('');
-  const [pin, setPin] = useState('');
-  const [error, setError] = useState('');
-  const [enviando, setEnviando] = useState(false);
-
-  const ingresar = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    if (!dni.trim() || pin.length !== 4) {
-      setError('Poné tu DNI y tu PIN de 4 números.');
-      return;
-    }
-    setEnviando(true);
-    try {
-      await alumnoApi.ingresar(dni.trim(), pin);
-      alIngresar();
-    } catch (err) {
-      setError(mensajeDeError(err, 'DNI o PIN incorrecto.'));
-      setPin('');
-    } finally {
-      setEnviando(false);
-    }
+  const alIngresar = () => {
+    setConSesion(true);
+    navigate('/alumno/rutina', { replace: true });
+  };
+  const alSalir = () => {
+    setConSesion(false);
+    navigate('/alumno', { replace: true });
   };
 
   return (
-    <Box sx={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2,
-      background: 'linear-gradient(160deg, #052e16 0%, #14532d 55%, #16a34a 100%)' }}>
-      <Paper component="form" onSubmit={ingresar} elevation={2}
-        sx={{ width: '100%', maxWidth: 380, p: 3.5, borderRadius: 4 }}>
-        <Box sx={{ textAlign: 'center', mb: 3 }}>
-          <Box component="img" src="/logo192.png" alt="+GYM" sx={{ width: 72, height: 72, mb: 1 }} />
-          <Typography variant="h5">Tu rutina</Typography>
-          <Typography variant="body2" color="text.secondary">Entrá con tu DNI y tu PIN</Typography>
-        </Box>
-        <TextField
-          label="DNI" fullWidth value={dni} autoComplete="username"
-          onChange={(e) => setDni(e.target.value.replace(/[^0-9.]/g, ''))}
-          slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 12 } }}
-          sx={{ mb: 2 }}
-        />
-        <TextField
-          label="PIN" type="password" fullWidth value={pin} autoComplete="current-password"
-          onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-          slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 4 } }}
-          sx={{ mb: 2 }}
-        />
-        {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-        <Button type="submit" variant="contained" fullWidth size="large" disabled={enviando} sx={{ py: 1.4 }}>
-          {enviando ? <CircularProgress size={24} color="inherit" /> : 'Ingresar'}
-        </Button>
-        <Typography variant="caption" color="text.secondary" component="p" sx={{ textAlign: 'center', mt: 2 }}>
-          ¿No tenés PIN o te lo olvidaste? Pedíselo a tu profe.
-        </Typography>
-      </Paper>
-    </Box>
+    <Routes>
+      <Route index element={conSesion ? <Navigate to="/alumno/rutina" replace /> : <Ingreso alIngresar={alIngresar} />} />
+      <Route path="*" element={conSesion ? <Principal alSalir={alSalir} /> : <Navigate to="/alumno" replace />} />
+    </Routes>
   );
 };
 
-// ---- Con sesion: pestañas ----
-
 const PESTANAS = [
-  { ruta: '/alumno/', texto: 'Rutina', icono: <FitnessCenterIcon /> },
-  { ruta: '/alumno/cuota', texto: 'Cuota', icono: <PaymentsIcon /> },
-  { ruta: '/alumno/perfil', texto: 'Perfil', icono: <PersonIcon /> },
+  { ruta: '/alumno/rutina', texto: 'Rutina', icono: <IconoRutina /> },
+  { ruta: '/alumno/cuota', texto: 'Cuota', icono: <IconoCuota /> },
+  { ruta: '/alumno/perfil', texto: 'Perfil', icono: <IconoPerfil /> },
 ];
+
+const AVISO_IPHONE_KEY = 'masgym_alumno_aviso_iphone';
 
 const Principal: React.FC<{ alSalir: () => void }> = ({ alSalir }) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const actual = PESTANAS.findIndex((p) => p.ruta === location.pathname);
-  const nombre = localStorage.getItem(NOMBRE_ALUMNO_KEY) || '';
+  // iPhone: en el primer ingreso, los pasos para agregarla a inicio (una sola vez).
+  const [avisoIphone, setAvisoIphone] = useState(
+    () => esIPhone() && !estaInstalada() && !localStorage.getItem(AVISO_IPHONE_KEY));
+  const cerrarAviso = () => {
+    localStorage.setItem(AVISO_IPHONE_KEY, '1');
+    setAvisoIphone(false);
+  };
 
   return (
-    <Box sx={{ minHeight: '100dvh', bgcolor: 'background.default', pb: 'calc(72px + env(safe-area-inset-bottom))' }}>
-      <Box sx={{ bgcolor: '#14532d', color: '#fff', px: 2, pt: 'calc(14px + env(safe-area-inset-top))', pb: 1.75 }}>
-        <Box sx={{ maxWidth: 640, mx: 'auto', display: 'flex', alignItems: 'center', gap: 1.5 }}>
-          <Box component="img" src="/logo192.png" alt="" sx={{ width: 32, height: 32 }} />
-          <Typography sx={{ fontWeight: 700, fontFamily: '"Plus Jakarta Sans", sans-serif' }}>
-            {nombre ? `Hola, ${nombre}` : '+GYM'}
-          </Typography>
+    <PlanProvider>
+      <Box sx={{ minHeight: '100dvh', bgcolor: C.fondo, color: C.texto, fontFamily: 'Inter, sans-serif',
+        pt: 'env(safe-area-inset-top)', pb: 'calc(76px + env(safe-area-inset-bottom))' }}>
+        <Box sx={{ maxWidth: 560, mx: 'auto' }}>
+          <Routes>
+            <Route path="rutina" element={<Rutina />} />
+            <Route path="cuota" element={<Cuota />} />
+            <Route path="perfil" element={<Perfil alSalir={alSalir} />} />
+            <Route path="*" element={<Navigate to="/alumno/rutina" replace />} />
+          </Routes>
         </Box>
-      </Box>
 
-      <Box sx={{ maxWidth: 640, mx: 'auto', px: 1.5, pt: 2 }}>
-        <Routes>
-          <Route index element={<Rutina />} />
-          <Route path="cuota" element={<Cuota />} />
-          <Route path="perfil" element={<Perfil alSalir={alSalir} />} />
-          <Route path="*" element={<Navigate to="/alumno/" replace />} />
-        </Routes>
-      </Box>
+        <Box component="nav" aria-label="Secciones"
+          sx={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 10, bgcolor: '#fff', borderTop: `1px solid ${C.borde}`,
+            pb: 'env(safe-area-inset-bottom)' }}>
+          <Box sx={{ maxWidth: 560, mx: 'auto', display: 'flex', height: 76, boxSizing: 'border-box', px: 1.5, pt: 1, pb: 2 }}>
+            {PESTANAS.map((p) => {
+              const activa = location.pathname.startsWith(p.ruta);
+              return (
+                <Box key={p.ruta} component="button" type="button" onClick={() => navigate(p.ruta)} aria-current={activa ? 'page' : undefined}
+                  sx={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 0.5,
+                    border: 'none', bgcolor: 'transparent', cursor: 'pointer', fontFamily: 'Inter, sans-serif', fontSize: 12,
+                    color: activa ? C.verde : C.gris, fontWeight: activa ? 600 : 500 }}>
+                  {p.icono}
+                  {p.texto}
+                </Box>
+              );
+            })}
+          </Box>
+        </Box>
 
-      <Paper elevation={3} sx={{ position: 'fixed', left: 0, right: 0, bottom: 0, borderRadius: 0,
-        borderTop: '1px solid #e2e8f0', pb: 'env(safe-area-inset-bottom)', zIndex: 10 }}>
-        <BottomNavigation showLabels value={actual === -1 ? 0 : actual}
-          onChange={(_, i) => navigate(PESTANAS[i].ruta)}>
-          {PESTANAS.map((p) => <BottomNavigationAction key={p.ruta} label={p.texto} icon={p.icono} />)}
-        </BottomNavigation>
-      </Paper>
-    </Box>
+        <HojaInferior abierta={avisoIphone} onClose={cerrarAviso} titulo="Agregá +GYM a tu inicio">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1.5 }}>
+              <Box component="h2" sx={{ m: 0, fontFamily: TITULO, fontWeight: 700, fontSize: 18 }}>Tenela a mano en tu celular</Box>
+              <BotonCerrar onClick={cerrarAviso} />
+            </Box>
+            <Box sx={{ bgcolor: C.oscuro, borderRadius: '16px', p: 2 }}><PasosInstalar /></Box>
+            <Box component="span" sx={{ fontSize: 13, color: C.gris }}>Lo podés ver de nuevo desde Perfil.</Box>
+          </Box>
+        </HojaInferior>
+      </Box>
+    </PlanProvider>
   );
 };
 

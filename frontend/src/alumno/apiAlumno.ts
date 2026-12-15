@@ -7,6 +7,8 @@ import axios from 'axios';
  */
 export const TOKEN_ALUMNO_KEY = 'masgym_alumno_token';
 export const NOMBRE_ALUMNO_KEY = 'masgym_alumno_nombre';
+// El DNI queda recordado en el celular (no es secreto) para no tipearlo cada vez.
+export const DNI_ALUMNO_KEY = 'masgym_alumno_dni';
 const PLAN_GUARDADO_KEY = 'masgym_alumno_plan';
 
 const apiAlumno = axios.create({
@@ -27,7 +29,7 @@ apiAlumno.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401 && !error.config?.url?.startsWith('/auth/')) {
       cerrarSesionAlumno();
-      window.location.href = '/alumno/';
+      window.location.href = '/alumno';
     }
     return Promise.reject(error);
   }
@@ -72,6 +74,7 @@ export interface EjercicioAlumno {
   nombre: string;
   descripcion: string | null;
   videoId: string | null;
+  videoUrl: string | null;
   circuito: string | null;
   semanas: Semana[];
 }
@@ -88,6 +91,7 @@ export interface FijoAlumno {
   nombre: string;
   descripcion: string | null;
   videoId: string | null;
+  videoUrl: string | null;
   seriesReps: string | null;
 }
 
@@ -108,6 +112,7 @@ export interface CuotaAlumno {
   estado: 'AL_DIA' | 'POR_VENCER' | 'VENCIDA' | 'SIN_DATOS';
   diasRestantes: number | null;
   monto: number | null;
+  ultimosPagos: { fechaVencimiento: string; fechaPago: string | null; monto: number }[];
 }
 
 export interface PerfilAlumno {
@@ -133,6 +138,7 @@ export const alumnoApi = {
       '/auth/alumno', { dni, pin });
     localStorage.setItem(TOKEN_ALUMNO_KEY, data.token);
     localStorage.setItem(NOMBRE_ALUMNO_KEY, data.nombre || '');
+    localStorage.setItem(DNI_ALUMNO_KEY, dni);
     return data;
   },
 

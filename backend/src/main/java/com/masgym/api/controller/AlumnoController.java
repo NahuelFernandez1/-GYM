@@ -2,7 +2,9 @@ package com.masgym.api.controller;
 
 import com.masgym.api.model.Alumno;
 import com.masgym.api.service.AlumnoService;
+import com.masgym.api.dto.AppAlumnoDTO;
 import com.masgym.api.service.AccesoAlumnoService;
+import com.masgym.api.service.AppAlumnoService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -15,6 +17,7 @@ public class AlumnoController {
 
     private final AlumnoService alumnoService;
     private final AccesoAlumnoService accesoAlumnoService;
+    private final AppAlumnoService appAlumnoService;
 
     @GetMapping
     public ResponseEntity<List<Alumno>> obtenerTodos() {
@@ -52,6 +55,17 @@ public class AlumnoController {
 
     // ---- Acceso a la app del alumno ----
     // El PIN se devuelve en texto plano SOLO en estas respuestas, para mandarlo por WhatsApp.
+
+    /**
+     * Lo que el alumno registro en el plan que ve en su app, con lo indicado de cada semana
+     * para compararlo (el mismo plan que ve el alumno). 204 si no tiene plan visible.
+     */
+    @GetMapping("/{id}/registros")
+    public ResponseEntity<AppAlumnoDTO.Plan> registros(@PathVariable Long id) {
+        return appAlumnoService.verPlanDelAlumno(id)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
+    }
 
     @PostMapping("/{id}/acceso")
     public ResponseEntity<AccesoAlumnoService.PinGenerado> darAcceso(@PathVariable Long id) {

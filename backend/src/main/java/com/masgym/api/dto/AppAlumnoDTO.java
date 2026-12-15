@@ -26,7 +26,8 @@ public final class AppAlumnoDTO {
             List<Dia> dias) {}
 
     /** Ejercicio de un bloque fijo (MOVILIDAD / ACTIVACION). */
-    public record Fijo(String tipoBloque, String nombre, String descripcion, String videoId, String seriesReps) {}
+    public record Fijo(String tipoBloque, String nombre, String descripcion, String videoId, String videoUrl,
+                       String seriesReps) {}
 
     public record Dia(Long id, String diaSemana, String notas, List<Ejercicio> ejercicios) {}
 
@@ -35,6 +36,7 @@ public final class AppAlumnoDTO {
             String nombre,
             String descripcion,
             String videoId,
+            String videoUrl, // link original, para "Ver en YouTube" (solo http/https)
             String circuito,
             List<Semana> semanas) {}
 
@@ -51,6 +53,12 @@ public final class AppAlumnoDTO {
     public record RegistroPanel(Long ejercicioPlanificadoId, String diaSemana, String ejercicio, int numeroSemana, boolean hecho,
                                 BigDecimal kgUsados, String comentario, LocalDateTime fechaActualizacion) {}
 
-    /** AL_DIA, POR_VENCER (7 dias o menos), VENCIDA o SIN_DATOS. monto: solo si hay pagos cargados. */
-    public record Cuota(LocalDate fechaVencimiento, String estado, Long diasRestantes, BigDecimal monto) {}
+    /**
+     * AL_DIA, POR_VENCER (7 dias o menos), VENCIDA o SIN_DATOS. monto: el de la ultima cuota cargada,
+     * si hay pagos. ultimosPagos: los 3 ultimos pagados.
+     */
+    public record Cuota(LocalDate fechaVencimiento, String estado, Long diasRestantes, BigDecimal monto,
+                        List<PagoHecho> ultimosPagos) {}
+
+    public record PagoHecho(LocalDate fechaVencimiento, LocalDate fechaPago, BigDecimal monto) {}
 }

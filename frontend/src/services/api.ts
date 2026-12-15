@@ -3,7 +3,7 @@ import {
   Alumno, EstadoAlumno, Pago, ResumenPagos, Ejercicio,
   PatronMovimiento, Planificacion, DiaPlan,
   EjercicioPlanificado, EjercicioFijoPlan, DashboardKPIs, Usuario, AlumnoPorVencer, ContenidoPlan,
-  PinGenerado, RegistroPanel
+  PinGenerado, RegistroPanel, PlanConRegistros
 } from '../types';
 
 // En build de producción hay que setear REACT_APP_API_URL (CRA lo incrusta
@@ -70,6 +70,8 @@ export const alumnoService = {
   darAcceso: (id: number | string) => api.post<PinGenerado>(`/alumnos/${id}/acceso`),
   resetearPin: (id: number | string) => api.post<PinGenerado>(`/alumnos/${id}/reset-pin`),
   quitarAcceso: (id: number | string) => api.post(`/alumnos/${id}/acceso/quitar`),
+  // El plan que ve el alumno en su app, con lo indicado y lo que registro (204 si no tiene).
+  registros: (id: number | string) => api.get<PlanConRegistros | ''>(`/alumnos/${id}/registros`),
 };
 
 export const pagoService = {
