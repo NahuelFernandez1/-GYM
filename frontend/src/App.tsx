@@ -8,12 +8,14 @@ import { AuthProvider } from './context/AuthContext';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Alumnos from './pages/Alumnos';
+import FichaAlumno from './pages/FichaAlumno';
 import Pagos from './pages/Pagos';
 import Ejercicios from './pages/Ejercicios';
 import Planificaciones from './pages/Planificaciones';
 import DetallePlanificacion from './pages/DetallePlanificacion';
 import Usuarios from './pages/Usuarios';
 import DialogosGlobales from './components/DialogosGlobales';
+import AppAlumno from './alumno/AppAlumno';
 
 const theme = createTheme({
   palette: {
@@ -207,6 +209,8 @@ function App() {
           <DialogosGlobales />
           <Routes>
             <Route path="/login" element={<Login />} />
+            {/* App del alumno: sesion aparte, sin el menu del panel. */}
+            <Route path="/alumno/*" element={<AppAlumno />} />
             <Route
               path="*"
               element={
@@ -215,6 +219,7 @@ function App() {
                     <Routes>
                       <Route path="/" element={<Dashboard />} />
                       <Route path="/alumnos" element={<Alumnos />} />
+                      <Route path="/alumnos/:id" element={<FichaAlumno />} />
                       <Route path="/pagos" element={<Pagos />} />
                       <Route path="/ejercicios" element={<Ejercicios />} />
                       <Route path="/planificaciones" element={<Planificaciones />} />

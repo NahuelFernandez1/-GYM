@@ -146,3 +146,24 @@ export interface AlumnoPorVencer {
   diasRestantes: number;
   vencido: boolean;
 }
+
+// ---- App del alumno (vista del panel) ----
+
+/** PIN recien generado: se muestra una sola vez, con el mensaje listo para WhatsApp. */
+export interface PinGenerado {
+  pin: string;
+  mensaje: string;
+  telefono: string | null;
+}
+
+/** Lo que el alumno anoto desde su app, por ejercicio y semana. */
+export interface RegistroPanel {
+  ejercicioPlanificadoId: number;
+  diaSemana: string;
+  ejercicio: string;
+  numeroSemana: number;
+  hecho: boolean;
+  kgUsados: number | null;
+  comentario: string | null;
+  fechaActualizacion: string;
+}

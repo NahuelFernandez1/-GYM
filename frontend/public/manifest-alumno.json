@@ -1,0 +1,17 @@
+{
+  "id": "/alumno/",
+  "short_name": "+GYM",
+  "name": "+GYM - Mi rutina",
+  "description": "Tu rutina, tus registros y tu cuota de +GYM",
+  "lang": "es-AR",
+  "start_url": "/alumno/",
+  "scope": "/alumno/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#14532d",
+  "background_color": "#14532d",
+  "icons": [
+    { "src": "/logo192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
+    { "src": "/logo512.png", "type": "image/png", "sizes": "512x512", "purpose": "any" }
+  ]
+}

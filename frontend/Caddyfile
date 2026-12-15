@@ -10,6 +10,10 @@ www.{$DOMAIN} {
 	}
 
 	handle {
+		# Todo lo que no lleva hash en el nombre (index.html, sw-alumno.js, manifest...)
+		# se revalida en cada visita: despues de un deploy se ve la version nueva sin Ctrl+Shift+R.
+		@sinHash not path /static/*
+		header @sinHash Cache-Control "no-cache"
 		root * /srv
 		try_files {path} /index.html
 		file_server

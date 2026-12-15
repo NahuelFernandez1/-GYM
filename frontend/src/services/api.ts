@@ -2,7 +2,8 @@ import axios from 'axios';
 import {
   Alumno, EstadoAlumno, Pago, ResumenPagos, Ejercicio,
   PatronMovimiento, Planificacion, DiaPlan,
-  EjercicioPlanificado, EjercicioFijoPlan, DashboardKPIs, Usuario, AlumnoPorVencer, ContenidoPlan
+  EjercicioPlanificado, EjercicioFijoPlan, DashboardKPIs, Usuario, AlumnoPorVencer, ContenidoPlan,
+  PinGenerado, RegistroPanel
 } from '../types';
 
 // En build de producción hay que setear REACT_APP_API_URL (CRA lo incrusta
@@ -65,6 +66,10 @@ export const alumnoService = {
   create: (alumno: Partial<Alumno>) => api.post<Alumno>('/alumnos', alumno),
   update: (id: number | string, alumno: Partial<Alumno>) => api.put<Alumno>(`/alumnos/${id}`, alumno),
   delete: (id: number | string) => api.delete(`/alumnos/${id}`),
+  // App del alumno: generar el primer PIN, uno nuevo, o quitarle el acceso.
+  darAcceso: (id: number | string) => api.post<PinGenerado>(`/alumnos/${id}/acceso`),
+  resetearPin: (id: number | string) => api.post<PinGenerado>(`/alumnos/${id}/reset-pin`),
+  quitarAcceso: (id: number | string) => api.post(`/alumnos/${id}/acceso/quitar`),
 };
 
 export const pagoService = {
@@ -102,6 +107,7 @@ export const planificacionService = {
   enviar: (id: number | string) => api.post(`/planificaciones/${id}/enviar`),
   pdf: (id: number | string) => api.get<Blob>(`/planificaciones/${id}/pdf`, { responseType: 'blob' }),
   guardarContenido: (id: number | string, contenido: ContenidoPlan) => api.put(`/planificaciones/${id}/contenido`, contenido),
+  registros: (id: number | string) => api.get<RegistroPanel[]>(`/planificaciones/${id}/registros`),
 };
 
 export const diaPlanService = {

@@ -48,7 +48,7 @@ public final class AppAlumnoDTO {
                                 BigDecimal kgUsados, String comentario) {}
 
     /** Registro tal como lo ve el panel. */
-    public record RegistroPanel(Long ejercicioPlanificadoId, int numeroSemana, boolean hecho,
+    public record RegistroPanel(Long ejercicioPlanificadoId, String diaSemana, String ejercicio, int numeroSemana, boolean hecho,
                                 BigDecimal kgUsados, String comentario, LocalDateTime fechaActualizacion) {}
 
     /** AL_DIA, POR_VENCER (7 dias o menos), VENCIDA o SIN_DATOS. monto: solo si hay pagos cargados. */

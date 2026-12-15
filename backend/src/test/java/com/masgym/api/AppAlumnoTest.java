@@ -206,6 +206,8 @@ class AppAlumnoTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].ejercicioPlanificadoId").value(ep))
+                .andExpect(jsonPath("$[0].diaSemana").value("Lunes"))
+                .andExpect(jsonPath("$[0].ejercicio").value("Sentadilla"))
                 .andExpect(jsonPath("$[0].numeroSemana").value(1))
                 .andExpect(jsonPath("$[0].kgUsados").value(45));
 

@@ -11,7 +11,7 @@ public final class MensajesWhatsApp {
     public static final String PRIMER_ACCESO = """
             ¡Hola {nombre}! 💪
             Ya podés ver tu rutina y tu cuota desde el celu:
-            {url}/alumno
+            {url}/alumno/
 
             Entrás con tu DNI y este PIN: {pin}
             Después, si querés, lo cambiás desde tu perfil.
@@ -20,7 +20,7 @@ public final class MensajesWhatsApp {
 
     public static final String PIN_NUEVO = """
             ¡Hola {nombre}! Te generamos un PIN nuevo para entrar a +GYM: {pin}
-            Ingresá acá: {url}/alumno""";
+            Ingresá acá: {url}/alumno/""";
 
     public static String completar(String plantilla, String nombre, String pin, String url) {
         return plantilla

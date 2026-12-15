@@ -229,7 +229,9 @@ public class AppAlumnoService {
         return registroRepository.findDelPlan(planId).stream()
                 .sorted(Comparator.comparing((RegistroEjercicio r) -> r.getEjercicioPlanificado().getId())
                         .thenComparing(RegistroEjercicio::getNumeroSemana))
-                .map(r -> new AppAlumnoDTO.RegistroPanel(r.getEjercicioPlanificado().getId(), r.getNumeroSemana(),
+                .map(r -> new AppAlumnoDTO.RegistroPanel(r.getEjercicioPlanificado().getId(),
+                        r.getEjercicioPlanificado().getDiaPlan().getDiaSemana(),
+                        r.getEjercicioPlanificado().getEjercicio().getNombre(), r.getNumeroSemana(),
                         r.isHecho(), r.getKgUsados(), r.getComentario(), r.getFechaActualizacion()))
                 .toList();
     }

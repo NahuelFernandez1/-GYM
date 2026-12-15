@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Box, Typography, Button, Table, TableBody, TableCell,
   TableContainer, TableHead, TableRow, Paper, IconButton,
@@ -16,6 +16,8 @@ import EmailIcon from '@mui/icons-material/Email';
 import EventIcon from '@mui/icons-material/Event';
 import PersonIcon from '@mui/icons-material/Person';
 import ClearIcon from '@mui/icons-material/Clear';
+import PhoneIphoneIcon from '@mui/icons-material/PhoneIphone';
+import VisibilityIcon from '@mui/icons-material/Visibility';
 import { alumnoService } from '../services/api';
 import { Alumno, EstadoAlumno } from '../types';
 import ConfirmDialog from '../components/ConfirmDialog';
@@ -59,6 +61,7 @@ const alumnoInicial: AlumnoDraft = {
 const Alumnos: React.FC = () => {
   const [alumnos, setAlumnos] = useState<Alumno[]>([]);
   const [filtro, setFiltro] = useState('');
+  const navigate = useNavigate();
   // El dashboard abre esta pantalla ya filtrada (?estado=ACTIVO).
   const [searchParams] = useSearchParams();
   const estadoInicial = searchParams.get('estado') || '';
@@ -313,8 +316,15 @@ const Alumnos: React.FC = () => {
                         {initials}
                       </Avatar>
                       <Box>
-                        <Typography variant="body2" sx={{ fontWeight: 700, color: '#0f172a' }}>
+                        <Typography variant="body2" onClick={() => navigate(`/alumnos/${alumno.id}`)}
+                          sx={{ fontWeight: 700, color: '#0f172a', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 0.5,
+                            '&:hover': { color: 'primary.main', textDecoration: 'underline' } }}>
                           {fullName}
+                          {alumno.accesoActivo && (
+                            <Tooltip title="Tiene acceso a la app">
+                              <PhoneIphoneIcon sx={{ fontSize: 15, color: 'primary.main' }} />
+                            </Tooltip>
+                          )}
                         </Typography>
                         {alumno.fechaNacimiento && (
                           <Typography variant="caption" color="text.secondary">
@@ -376,6 +386,15 @@ const Alumnos: React.FC = () => {
                   </TableCell>
 
                   <TableCell sx={{ textAlign: 'right', px: { xs: 1.5, lg: 3 }, py: 2, whiteSpace: 'nowrap', position: 'sticky', right: 0, bgcolor: '#ffffff' }}>
+                    <Tooltip title="Ver ficha y app">
+                      <IconButton
+                        size="small"
+                        onClick={() => navigate(`/alumnos/${alumno.id}`)}
+                        sx={{ color: '#16a34a', '&:hover': { bgcolor: '#dcfce7' }, mr: 0.5 }}
+                      >
+                        <VisibilityIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
                     <Tooltip title="Editar Alumno">
                       <IconButton
                         size="small"
