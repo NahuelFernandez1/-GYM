@@ -10,6 +10,8 @@ import java.util.List;
 @Repository
 public interface PlanificacionRepository extends JpaRepository<Planificacion, Long> {
     List<Planificacion> findByAlumnoId(Long alumnoId);
+    // App del alumno: sus planes enviados que ya empezaron (el servicio elige cual mostrar).
+    List<Planificacion> findByAlumnoIdAndEstadoAndFechaInicioLessThanEqual(Long alumnoId, String estado, java.time.LocalDate hoy);
     List<Planificacion> findByEstado(String estado);
     List<Planificacion> findByCreadoPorId(Long usuarioId);
     long countByAlumnoId(Long alumnoId);

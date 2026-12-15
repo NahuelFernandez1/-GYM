@@ -19,5 +19,7 @@ public interface PagoRepository extends JpaRepository<Pago, Long> {
     long countByAlumnoId(Long alumnoId);
     // Cuota pendiente mas vieja del alumno (para avisar antes de cargar un pago duplicado).
     Optional<Pago> findFirstByAlumnoIdAndEstadoOrderByFechaVencimientoAsc(Long alumnoId, String estado);
+    // App del alumno: la cuota mas reciente, para mostrar el monto.
+    Optional<Pago> findFirstByAlumnoIdOrderByFechaVencimientoDescIdDesc(Long alumnoId);
     boolean existsByAlumnoIdAndFechaVencimientoBetween(Long alumnoId, LocalDate desde, LocalDate hasta);
 }

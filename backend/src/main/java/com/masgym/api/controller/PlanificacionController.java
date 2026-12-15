@@ -1,7 +1,9 @@
 package com.masgym.api.controller;
 
+import com.masgym.api.dto.AppAlumnoDTO;
 import com.masgym.api.dto.ContenidoPlanDTO;
 import com.masgym.api.model.Planificacion;
+import com.masgym.api.service.AppAlumnoService;
 import com.masgym.api.service.ContenidoPlanService;
 import com.masgym.api.service.PlanificacionService;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +27,7 @@ public class PlanificacionController {
     private final PdfService pdfService;
     private final PlanificacionRepository planificacionRepository;
     private final ContenidoPlanService contenidoPlanService;
+    private final AppAlumnoService appAlumnoService;
 
     @GetMapping
     public ResponseEntity<List<Planificacion>> obtenerTodas() {
@@ -67,6 +70,12 @@ public class PlanificacionController {
     public ResponseEntity<Void> guardarContenido(@PathVariable Long id, @RequestBody ContenidoPlanDTO contenido) {
         contenidoPlanService.guardar(id, contenido);
         return ResponseEntity.noContent().build();
+    }
+
+    /** Lo que el alumno anoto en este plan desde su app (hecho, kg, comentario por semana). */
+    @GetMapping("/{id}/registros")
+    public ResponseEntity<List<AppAlumnoDTO.RegistroPanel>> registros(@PathVariable Long id) {
+        return ResponseEntity.ok(appAlumnoService.registrosDelPlan(id));
     }
 
     @PostMapping("/{id}/copiar")

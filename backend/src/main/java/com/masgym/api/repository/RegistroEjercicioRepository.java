@@ -7,6 +7,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
+import java.util.Optional;
+
 @Repository
 public interface RegistroEjercicioRepository extends JpaRepository<RegistroEjercicio, Long> {
 
@@ -15,4 +18,12 @@ public interface RegistroEjercicioRepository extends JpaRepository<RegistroEjerc
     @Query("delete from RegistroEjercicio r where r.numeroSemana > :cantidad and r.ejercicioPlanificado.id in " +
             "(select e.id from EjercicioPlanificado e where e.diaPlan.planificacion.id = :planId)")
     int borrarSemanasMayoresA(@Param("planId") Long planId, @Param("cantidad") int cantidad);
+
+    Optional<RegistroEjercicio> findByAlumnoIdAndEjercicioPlanificadoIdAndNumeroSemana(
+            Long alumnoId, Long ejercicioPlanificadoId, Integer numeroSemana);
+
+    // Lo que anoto el alumno del plan en un plan (el alumno es el duenio del plan).
+    @Query("select r from RegistroEjercicio r where r.ejercicioPlanificado.diaPlan.planificacion.id = :planId " +
+            "and r.alumno.id = r.ejercicioPlanificado.diaPlan.planificacion.alumno.id")
+    List<RegistroEjercicio> findDelPlan(@Param("planId") Long planId);
 }
