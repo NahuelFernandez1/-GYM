@@ -17,10 +17,20 @@
     <meta name="apple-mobile-web-app-title" content="+GYM" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <!--
-      manifest.json provides metadata used when your web app is installed on a
-      user's mobile device or desktop. See https://developers.google.com/web/fundamentals/web-app-manifest/
+      The manifest is chosen here, while the page loads, and not later from React: the iPhone
+      reads it when the page opens, and "Agregar a Inicio" from /alumno must open the student
+      app (/alumno/rutina), not the panel login.
     -->
-    <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
+    <script>
+      (function () {
+        var p = location.pathname;
+        var alumno = p === '/alumno' || p.indexOf('/alumno/') === 0;
+        var link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = alumno ? '/manifest-alumno.json' : '/manifest.json';
+        document.head.appendChild(link);
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
