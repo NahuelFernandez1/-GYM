@@ -107,6 +107,8 @@ export const planificacionService = {
   copiar: (id: number | string) => api.post<Planificacion>(`/planificaciones/${id}/copiar`),
   delete: (id: number | string) => api.delete(`/planificaciones/${id}`),
   enviar: (id: number | string) => api.post(`/planificaciones/${id}/enviar`),
+  cambiarVisibleEnApp: (id: number | string, visible: boolean) =>
+    api.put<Planificacion>(`/planificaciones/${id}/visible-en-app`, { visible }),
   pdf: (id: number | string) => api.get<Blob>(`/planificaciones/${id}/pdf`, { responseType: 'blob' }),
   guardarContenido: (id: number | string, contenido: ContenidoPlan) => api.put(`/planificaciones/${id}/contenido`, contenido),
   registros: (id: number | string) => api.get<RegistroPanel[]>(`/planificaciones/${id}/registros`),

@@ -41,12 +41,13 @@ public class AppAlumnoService {
     // ---- Que plan ve el alumno ----
 
     /**
-     * De sus planes ENVIADOS que ya empezaron: el vigente mas reciente; si no hay
-     * ninguno vigente, el ultimo que tuvo (se muestra como vencido). Vacio si no hay.
+     * De sus planes visibles en la app (sin archivar) que ya empezaron: el vigente mas
+     * reciente; si no hay ninguno vigente, el ultimo que tuvo (se muestra como vencido).
+     * Vacio si no hay. Que sea visible no depende de que se haya mandado el mail.
      */
     Optional<Planificacion> planVisible(Long alumnoId, LocalDate hoy) {
         List<Planificacion> empezados = planificacionRepository
-                .findByAlumnoIdAndEstadoAndFechaInicioLessThanEqual(alumnoId, "ENVIADA", hoy);
+                .findByAlumnoIdAndVisibleEnAppTrueAndEstadoNotAndFechaInicioLessThanEqual(alumnoId, "ARCHIVADA", hoy);
 
         Optional<Planificacion> vigente = empezados.stream()
                 .filter(p -> !vencido(p, hoy))

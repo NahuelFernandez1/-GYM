@@ -104,6 +104,29 @@ public class PlanificacionController {
         }
     }
 
+    /**
+     * Muestra u oculta el plan en la app del alumno, sin mandar ningun mail.
+     * Body: { "visible": true | false }.
+     */
+    @PutMapping("/{id}/visible-en-app")
+    public ResponseEntity<Planificacion> cambiarVisibleEnApp(@PathVariable Long id,
+                                                             @RequestBody java.util.Map<String, Boolean> body) {
+        Boolean visible = body.get("visible");
+        if (visible == null) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST, "Falta indicar si el plan es visible.");
+        }
+        Planificacion plan = planificacionRepository.findById(id)
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.NOT_FOUND, "Planificación no encontrada."));
+        if (visible && "ARCHIVADA".equals(plan.getEstado())) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST, "Un plan archivado no se puede mostrar en la app.");
+        }
+        plan.setVisibleEnApp(visible);
+        return ResponseEntity.ok(planificacionRepository.save(plan));
+    }
+
     @PostMapping("/{id}/enviar")
     public ResponseEntity<String> enviar(@PathVariable Long id) {
         Planificacion plan = planificacionRepository.findById(id)
@@ -118,6 +141,7 @@ public class PlanificacionController {
             emailService.enviarPlanificacion(plan);
             plan.setEstado("ENVIADA");
             plan.setEnviadoAt(java.time.LocalDateTime.now());
+            plan.setVisibleEnApp(true); // lo que se manda por mail también se ve en la app
             planificacionRepository.save(plan);
             return ResponseEntity.ok("Mail enviado correctamente");
         } catch (EmailService.MailDeshabilitadoException e) {

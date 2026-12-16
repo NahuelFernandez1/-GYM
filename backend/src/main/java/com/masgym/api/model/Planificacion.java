@@ -38,6 +38,12 @@ public class Planificacion {
 
     private LocalDateTime enviadoAt;
 
+    // Si el alumno ve este plan en su app. Es independiente del mail: se puede mostrar sin
+    // mandarlo y mandar el mail también lo deja visible. Los ARCHIVADOS no se ven nunca.
+    @Column(name = "visible_en_app", nullable = false)
+    @org.hibernate.annotations.ColumnDefault("false")
+    private boolean visibleEnApp;
+
     // Semanas del bloque (1 a 7, por defecto 5). Cada ejercicio tiene una prescripcion por semana.
     // Sin valor inicial a proposito: en un PUT, null significa "no cambiar".
     // Al crear sin dato arranca en 5 (ver onCreate).
