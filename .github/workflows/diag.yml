@@ -1,0 +1,36 @@
+# Diagnostico de solo lectura: estado de los contenedores y errores del backend.
+# Se dispara con un push a una rama diag/**. El repo es publico: solo se muestran
+# lineas de error recortadas, nunca la configuracion ni variables de entorno.
+name: Diagnostico VPS
+on:
+  push:
+    branches: ['diag/**']
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configurar SSH
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+      - name: Estado y errores
+        env:
+          DESTINO: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
+        run: |
+          ssh -i ~/.ssh/deploy_key "$DESTINO" '
+            cd /opt/masgym
+            echo "== contenedores"; docker compose ps --format "{{.Service}}: {{.Status}}"
+            echo "== backend responde?"; docker compose exec -T web wget -q -S -O /dev/null http://backend:8080/api/auth/login 2>&1 | head -2
+            echo "== errores del backend (ultimas lineas)"
+            docker compose logs --no-color --tail=400 backend 2>&1 \
+              | grep -E "ERROR|Exception|Caused by|APPLICATION FAILED|Started MasgymApplication|Started .* in" \
+              | cut -c1-260 | tail -30
+          '
+      - name: Limpiar la clave
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
