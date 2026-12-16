@@ -102,6 +102,7 @@ class AppAlumnoTest {
         p.setAlumno(a);
         p.setNombre(nombre);
         p.setEstado(estado);
+        p.setVisibleEnApp("ENVIADA".equals(estado)); // como queda despues de la migracion
         p.setFechaInicio(inicio);
         p.setCantidadSemanas(semanas);
 
@@ -149,6 +150,22 @@ class AppAlumnoTest {
     void sinPlanEnviadoQueHayaEmpezadoNoVeNada() throws Exception {
         plan(ana, "Borrador", "BORRADOR", HOY.minusDays(3), 4);
         plan(ana, "Empieza el mes que viene", "ENVIADA", HOY.plusDays(20), 4);
+        verPlan(tokenAna).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void veUnPlanMostradoEnLaAppAunqueNoSeHayaMandadoPorMail() throws Exception {
+        Planificacion p = plan(ana, "Sin mail", "BORRADOR", HOY.minusDays(1), 4);
+        p.setVisibleEnApp(true);
+        planificacionRepository.save(p);
+        verPlan(tokenAna).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(p.getId()));
+    }
+
+    @Test
+    void noVeUnPlanOcultoAunqueSeHayaMandadoPorMail() throws Exception {
+        Planificacion p = plan(ana, "Oculto", "ENVIADA", HOY.minusDays(1), 4);
+        p.setVisibleEnApp(false);
+        planificacionRepository.save(p);
         verPlan(tokenAna).andExpect(status().isNoContent());
     }
 

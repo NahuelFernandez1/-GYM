@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Alert, Box, Button, CircularProgress, Typography } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, Switch, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import CheckIcon from '@mui/icons-material/Check';
-import { alumnoService } from '../services/api';
-import { Alumno, PinGenerado, PlanConRegistros } from '../types';
+import { alumnoService, planificacionService } from '../services/api';
+import { Alumno, PinGenerado, PlanConRegistros, Planificacion } from '../types';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { formatearFecha } from '../utils/fechas';
 import { linkWhatsApp, numeroWhatsApp } from '../utils/whatsapp';
@@ -67,14 +67,18 @@ const FichaAlumno: React.FC = () => {
     }
   }, [id]);
 
+  // El plan que el alumno ve en la app, con lo que registró.
+  const cargarPlan = useCallback(() => {
+    if (!id) return;
+    alumnoService.registros(id)
+      .then((r) => setPlan(r.status === 204 || !r.data ? null : r.data))
+      .catch(() => setPlan(null));
+  }, [id]);
+
   useEffect(() => {
     cargarAlumno();
-    if (id) {
-      alumnoService.registros(id)
-        .then((r) => setPlan(r.status === 204 || !r.data ? null : r.data))
-        .catch(() => setPlan(null));
-    }
-  }, [id, cargarAlumno]);
+    cargarPlan();
+  }, [cargarAlumno, cargarPlan]);
 
   if (error) return <Alert severity="error">{error}</Alert>;
   if (!alumno) return <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}><CircularProgress /></Box>;
@@ -112,6 +116,10 @@ const FichaAlumno: React.FC = () => {
         </Box>
 
         <AccesoApp alumno={alumno} alCambiar={cargarAlumno} />
+
+        <Box sx={{ gridColumn: '1 / -1' }}>
+          <PlanesEnApp alumno={alumno} alCambiar={cargarPlan} />
+        </Box>
 
         <Box sx={{ gridColumn: '1 / -1' }}>
           <Registros plan={plan} />
@@ -281,6 +289,109 @@ const AccesoApp: React.FC<{ alumno: Alumno; alCambiar: () => void }> = ({ alumno
         onConfirm={quitar}
         onClose={() => setConfirmar('')}
       />
+    </Box>
+  );
+};
+
+// ---- Planes en la app ----
+
+/** "dd/mm al dd/mm" con lo que haya cargado. */
+function vigencia(p: Planificacion): string {
+  const ini = p.fechaInicio ? formatearFecha(p.fechaInicio).slice(0, 5) : '—';
+  const fin = p.fechaFin ? formatearFecha(p.fechaFin).slice(0, 5) : '—';
+  return `${ini} al ${fin}`;
+}
+
+function hoyIso(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * Qué planes ve el alumno en su app, con un interruptor por plan para mostrarlo u ocultarlo
+ * sin mandar mail. La app muestra el vigente más reciente de los que están visibles.
+ */
+const PlanesEnApp: React.FC<{ alumno: Alumno; alCambiar: () => void }> = ({ alumno, alCambiar }) => {
+  const [planes, setPlanes] = useState<Planificacion[] | null>(null);
+  const [trabajando, setTrabajando] = useState<number | null>(null);
+  const [error, setError] = useState('');
+
+  const cargar = useCallback(() => {
+    planificacionService.getByAlumno(alumno.id!)
+      .then((r) => setPlanes(
+        r.data
+          .filter((p) => p.estado !== 'ARCHIVADA')
+          .sort((a, b) => (b.fechaInicio || '').localeCompare(a.fechaInicio || '')),
+      ))
+      .catch(() => setPlanes([]));
+  }, [alumno.id]);
+
+  useEffect(() => { cargar(); }, [cargar]);
+
+  const cambiar = async (p: Planificacion, visible: boolean) => {
+    setTrabajando(p.id!);
+    setError('');
+    try {
+      const r = await planificacionService.cambiarVisibleEnApp(p.id!, visible);
+      setPlanes((lista) => (lista || []).map((x) => (x.id === p.id ? { ...x, visibleEnApp: r.data.visibleEnApp } : x)));
+      alCambiar();
+    } catch (e: any) {
+      setError(e.response?.data?.error || 'No se pudo cambiar. Probá de nuevo.');
+    } finally {
+      setTrabajando(null);
+    }
+  };
+
+  const hoy = hoyIso();
+  const ningunoVisible = !!planes && planes.length > 0 && !planes.some((p) => p.visibleEnApp);
+
+  return (
+    <Box sx={{ ...tarjeta, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+      <Box>
+        <Typography sx={{ fontFamily: TITULO, fontWeight: 700, fontSize: 18 }}>Planes en la app</Typography>
+        <Typography sx={{ fontSize: 13, color: '#64748b' }}>
+          Elegí qué plan ve en su app. No manda ningún mail; el mail se manda aparte desde la planificación.
+        </Typography>
+      </Box>
+
+      {error && <Alert severity="error">{error}</Alert>}
+      {planes === null && <CircularProgress size={22} />}
+      {planes && planes.length === 0 && (
+        <Typography sx={{ fontSize: 14, color: '#64748b' }}>Todavía no tiene planificaciones cargadas.</Typography>
+      )}
+      {ningunoVisible && alumno.accesoActivo && (
+        <Alert severity="warning">Tiene acceso a la app pero no ve ningún plan: activá el que corresponda.</Alert>
+      )}
+
+      {planes && planes.map((p) => {
+        const empiezaDespues = !!p.fechaInicio && p.fechaInicio > hoy;
+        const terminado = !!p.fechaFin && p.fechaFin < hoy;
+        const estadoTexto = !p.visibleEnApp
+          ? 'No lo ve'
+          : empiezaDespues ? `Lo ve desde el ${formatearFecha(p.fechaInicio).slice(0, 5)}`
+          : terminado ? 'Lo ve (terminado)'
+          : 'Lo ve en la app';
+        return (
+          <Box key={p.id} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, py: 1, borderTop: '1px solid #f1f5f9' }}>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Typography sx={{ fontSize: 15, fontWeight: 600, overflowWrap: 'anywhere' }}>{p.nombre}</Typography>
+              <Typography sx={{ fontSize: 13, color: '#64748b' }}>
+                {vigencia(p)}{p.enviadoAt ? ' · mandado por mail' : ' · sin mail'}
+              </Typography>
+            </Box>
+            <Typography component="span" sx={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap',
+              color: p.visibleEnApp ? '#166534' : '#64748b' }}>
+              {estadoTexto}
+            </Typography>
+            <Switch
+              checked={!!p.visibleEnApp}
+              disabled={trabajando === p.id}
+              onChange={(e) => cambiar(p, e.target.checked)}
+              slotProps={{ input: { 'aria-label': `Mostrar "${p.nombre}" en la app` } }}
+            />
+          </Box>
+        );
+      })}
     </Box>
   );
 };

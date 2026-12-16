@@ -75,6 +75,8 @@ export interface Planificacion {
   estado: EstadoPlanificacion;
   enviadoAt?: string | null;
   cantidadSemanas?: number;
+  /** Si el alumno lo ve en su app (independiente del mail). */
+  visibleEnApp?: boolean;
 }
 
 // Los dias y ejercicios son del plan y valen para todas sus semanas.
