@@ -103,6 +103,8 @@ export interface PlanAlumno {
   cantidadSemanas: number;
   semanaActual: number;
   vencido: boolean;
+  /** Todavía no llegó la fecha de inicio: se muestra igual para que lo vaya viendo. */
+  porEmpezar?: boolean;
   ejerciciosFijos: FijoAlumno[];
   dias: DiaAlumno[];
 }

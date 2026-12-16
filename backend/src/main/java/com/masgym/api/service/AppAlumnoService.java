@@ -41,21 +41,32 @@ public class AppAlumnoService {
     // ---- Que plan ve el alumno ----
 
     /**
-     * De sus planes visibles en la app (sin archivar) que ya empezaron: el vigente mas
-     * reciente; si no hay ninguno vigente, el ultimo que tuvo (se muestra como vencido).
-     * Vacio si no hay. Que sea visible no depende de que se haya mandado el mail.
+     * De sus planes visibles en la app (sin archivar), en este orden:
+     * 1) el vigente (ya empezo y no termino) que empezo mas recientemente;
+     * 2) si no hay, el proximo que va a empezar (se muestra como "por empezar");
+     * 3) si no hay, el ultimo que tuvo (se muestra como vencido).
+     * Vacio si no tiene ninguno visible. Que sea visible no depende de que se haya mandado el mail.
      */
     Optional<Planificacion> planVisible(Long alumnoId, LocalDate hoy) {
-        List<Planificacion> empezados = planificacionRepository
-                .findByAlumnoIdAndVisibleEnAppTrueAndEstadoNotAndFechaInicioLessThanEqual(alumnoId, "ARCHIVADA", hoy);
+        List<Planificacion> visibles = planificacionRepository
+                .findByAlumnoIdAndVisibleEnAppTrueAndEstadoNot(alumnoId, "ARCHIVADA");
 
-        Optional<Planificacion> vigente = empezados.stream()
-                .filter(p -> !vencido(p, hoy))
+        Optional<Planificacion> vigente = visibles.stream()
+                .filter(p -> !porEmpezar(p, hoy) && !vencido(p, hoy))
                 .max(Comparator.comparing(Planificacion::getFechaInicio).thenComparing(Planificacion::getId));
         if (vigente.isPresent()) return vigente;
 
-        return empezados.stream()
+        Optional<Planificacion> proximo = visibles.stream()
+                .filter(p -> porEmpezar(p, hoy))
+                .min(Comparator.comparing(Planificacion::getFechaInicio).thenComparing(Planificacion::getId));
+        if (proximo.isPresent()) return proximo;
+
+        return visibles.stream()
                 .max(Comparator.comparing(AppAlumnoService::fechaFin).thenComparing(Planificacion::getId));
+    }
+
+    static boolean porEmpezar(Planificacion p, LocalDate hoy) {
+        return p.getFechaInicio().isAfter(hoy);
     }
 
     /** La fecha fin cargada o, si no tiene, la que sale de las semanas del plan. */
@@ -107,7 +118,7 @@ public class AppAlumnoService {
                 .toList();
 
         return new AppAlumnoDTO.Plan(p.getId(), p.getNombre(), p.getFechaInicio(), fechaFin(p),
-                p.getCantidadSemanas(), semanaActual(p, hoy), vencido(p, hoy), fijos, dias);
+                p.getCantidadSemanas(), semanaActual(p, hoy), vencido(p, hoy), porEmpezar(p, hoy), fijos, dias);
     }
 
     private AppAlumnoDTO.Ejercicio armarEjercicio(EjercicioPlanificado ep, int cantidadSemanas,

@@ -22,6 +22,7 @@ public final class AppAlumnoDTO {
             int cantidadSemanas,
             int semanaActual,
             boolean vencido,
+            boolean porEmpezar, // todavia no llego la fecha de inicio: se muestra para que lo vaya viendo
             List<Fijo> ejerciciosFijos,
             List<Dia> dias) {}
 

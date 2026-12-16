@@ -147,10 +147,27 @@ class AppAlumnoTest {
     // ---- que plan ve ----
 
     @Test
-    void sinPlanEnviadoQueHayaEmpezadoNoVeNada() throws Exception {
+    void sinPlanVisibleNoVeNada() throws Exception {
         plan(ana, "Borrador", "BORRADOR", HOY.minusDays(3), 4);
-        plan(ana, "Empieza el mes que viene", "ENVIADA", HOY.plusDays(20), 4);
         verPlan(tokenAna).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void veElPlanQueEmpiezaMasAdelanteComoPorEmpezar() throws Exception {
+        plan(ana, "Borrador", "BORRADOR", HOY.minusDays(3), 4);
+        Planificacion p = plan(ana, "Empieza el mes que viene", "ENVIADA", HOY.plusDays(20), 4);
+        verPlan(tokenAna)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(p.getId()))
+                .andExpect(jsonPath("$.porEmpezar").value(true))
+                .andExpect(jsonPath("$.semanaActual").value(1));
+    }
+
+    @Test
+    void conUnoVigenteYOtroPorEmpezarVeElVigente() throws Exception {
+        Planificacion actual = plan(ana, "Actual", "ENVIADA", HOY.minusDays(3), 4);
+        plan(ana, "Siguiente", "ENVIADA", HOY.plusDays(25), 4);
+        verPlan(tokenAna).andExpect(jsonPath("$.id").value(actual.getId())).andExpect(jsonPath("$.porEmpezar").value(false));
     }
 
     @Test
