@@ -387,7 +387,7 @@ const PlanesEnApp: React.FC<{ alumno: Alumno; alCambiar: () => void }> = ({ alum
               checked={!!p.visibleEnApp}
               disabled={trabajando === p.id}
               onChange={(e) => cambiar(p, e.target.checked)}
-              inputProps={{ 'aria-label': `Mostrar "${p.nombre}" en la app` }}
+              slotProps={{ input: { 'aria-label': `Mostrar "${p.nombre}" en la app` } }}
             />
           </Box>
         );
