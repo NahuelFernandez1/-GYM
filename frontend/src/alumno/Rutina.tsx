@@ -97,11 +97,16 @@ const Rutina: React.FC = () => {
     <>
       {encabezado}
 
-      {(sinConexion || plan.vencido) && (
+      {(sinConexion || plan.vencido || plan.porEmpezar) && (
         <Box sx={{ px: 2.5, pb: 1.5, display: 'flex', flexDirection: 'column', gap: 1 }}>
           {sinConexion && (
             <Aviso tono="info" accion={{ texto: 'Reintentar', onClick: recargar }}>
               Sin conexión: te mostramos lo último que cargaste. Para anotar necesitás internet.
+            </Aviso>
+          )}
+          {plan.porEmpezar && (
+            <Aviso tono="info">
+              Tu plan empieza el {formatearFecha(plan.fechaInicio)}. Ya lo podés ir mirando.
             </Aviso>
           )}
           {plan.vencido && (

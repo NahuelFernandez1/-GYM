@@ -368,7 +368,7 @@ const PlanesEnApp: React.FC<{ alumno: Alumno; alCambiar: () => void }> = ({ alum
         const terminado = !!p.fechaFin && p.fechaFin < hoy;
         const estadoTexto = !p.visibleEnApp
           ? 'No lo ve'
-          : empiezaDespues ? `Lo ve desde el ${formatearFecha(p.fechaInicio).slice(0, 5)}`
+          : empiezaDespues ? `Lo ve (empieza el ${formatearFecha(p.fechaInicio).slice(0, 5)})`
           : terminado ? 'Lo ve (terminado)'
           : 'Lo ve en la app';
         return (

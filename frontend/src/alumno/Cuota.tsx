@@ -86,7 +86,7 @@ const Cuota: React.FC = () => {
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
             <Box component="span" sx={{ fontSize: 15, fontWeight: 600 }}>{plan.nombre}</Box>
             <Box component="span" sx={{ fontSize: 13, color: C.gris }}>
-              {plan.vencido ? 'Terminó' : 'Vigente'} del {formatearFecha(plan.fechaInicio).slice(0, 5)} al {formatearFecha(plan.fechaFin).slice(0, 5)}
+              {plan.vencido ? 'Terminó' : plan.porEmpezar ? 'Empieza' : 'Vigente'} del {formatearFecha(plan.fechaInicio).slice(0, 5)} al {formatearFecha(plan.fechaFin).slice(0, 5)}
             </Box>
           </Box>
         </Box>
